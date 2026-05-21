@@ -48,9 +48,8 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("nlp-lab")
 
-NEWSAPI_KEY = os.getenv("3b6211060a3045a98173ba278fbc6e21", "").strip()
-if NEWSAPI_KEY in ("", "3b6211060a3045a98173ba278fbc6e21"):
-    NEWSAPI_KEY = None
+NEWSAPI_KEY = os.getenv("NEWSAPI_KEY", "").strip()
+if not NEWSAPI_KEY:
     log.warning("NEWSAPI_KEY not set — falling back to mock data on /collect.")
 
 # Ensure NLTK data is available (one-time download)
@@ -264,7 +263,169 @@ def mock_articles(topic: str, n: int = 5) -> list:
                 "The federal government has signaled interest in supporting the model nationally."
             ),
         },
+        {
+            "source": "MIT Technology Review",
+            "title": f"The Future of {topic}: Experts Weigh In",
+            "text": (
+                f"Leading experts gathered to discuss the trajectory of {topic.lower()} over the coming decade. "
+                f"Panelists agreed that {topic.lower()} will become integrated into everyday infrastructure. "
+                "The conference highlighted both opportunities and ethical challenges ahead. "
+                f"Speakers emphasized that responsible development of {topic.lower()} requires diverse perspectives. "
+                "New funding streams are emerging from both public and private sources worldwide. "
+                "Startups in the space have attracted record levels of venture capital investment. "
+                "Established institutions are forming partnerships to stay competitive in the market. "
+                "Education systems are being redesigned to equip future generations with relevant skills. "
+                "International cooperation was identified as critical to avoiding fragmentation. "
+                f"Participants left optimistic that {topic.lower()} can be a force for broad societal benefit."
+            ),
+        },
+        {
+            "source": "Nature",
+            "title": f"Scientific Evidence Supports {topic} Investment",
+            "text": (
+                f"A comprehensive analysis confirms measurable benefits of {topic.lower()} investment. "
+                "The study examined outcomes across forty-two countries over a ten-year period. "
+                f"Data showed that early investment in {topic.lower()} correlates with improved outcomes. "
+                "Researchers controlled for variables including GDP and population density. "
+                "The findings have been independently replicated by two separate research teams. "
+                f"Policymakers are urged to incorporate {topic.lower()} benchmarks into national frameworks. "
+                "The open-access paper is available to all researchers and practitioners globally. "
+                "Critiques of the methodology were addressed in a detailed supplementary appendix. "
+                "Industry partners provided funding but had no editorial control over the study. "
+                "The results are expected to influence international policy negotiations this year."
+            ),
+        },
+        {
+            "source": "Financial Times",
+            "title": f"Investment in {topic} Reaches Record High",
+            "text": (
+                f"Global investment in {topic.lower()} has reached an all-time high this quarter. "
+                "Total capital deployed exceeded previous records by a significant margin. "
+                f"Institutional investors cite long-term structural growth in {topic.lower()} as key driver. "
+                "Sovereign wealth funds from the Middle East and Asia have been particularly active. "
+                "Infrastructure funds are also increasing allocations in response to policy incentives. "
+                "Returns have outpaced broader market indices over five-year and ten-year horizons. "
+                "Analysts forecast continued strong performance subject to macroeconomic conditions. "
+                f"The {topic.lower()} workforce has expanded by fifteen percent year over year. "
+                "Supply chain challenges remain a concern for some sub-sectors of the industry. "
+                "Companies that invested early in talent and infrastructure are now reaping rewards."
+            ),
+        },
+        {
+            "source": "Wired",
+            "title": f"Inside the Labs Driving {topic} Innovation Forward",
+            "text": (
+                f"Research laboratories are racing to define the next generation of {topic.lower()}. "
+                "Scientists describe a competitive but collaborative environment fueled by curiosity. "
+                f"Funding for {topic.lower()} research has grown threefold over the past five years. "
+                "New methodologies allow researchers to tackle previously unsolvable problems. "
+                f"Breakthroughs in {topic.lower()} are emerging at an unprecedented global pace. "
+                "Graduate students describe the field as the most exciting to enter in a generation. "
+                "Industry partnerships provide both resources and real-world testing environments. "
+                "Open-source collaboration has accelerated progress across multiple research fronts. "
+                "Ethical review boards are increasingly involved from the earliest stages of research. "
+                f"The next five years are expected to be transformative for {topic.lower()} worldwide."
+            ),
+        },
+        {
+            "source": "The Economist",
+            "title": f"Why {topic} Matters More Than Ever in Modern Society",
+            "text": (
+                f"In today's world, {topic.lower()} has moved to the center of global policy discussions. "
+                f"Decision-makers at every level are grappling with how to harness {topic.lower()} effectively. "
+                "The economic case for prioritizing this area has never been stronger or clearer. "
+                "Social indicators point to significant gains where investment has been sustained. "
+                "Critics who dismissed the field are now among its most enthusiastic proponents. "
+                f"International bodies have elevated {topic.lower()} to a standing agenda item globally. "
+                "Bilateral agreements between major nations now include provisions on this topic. "
+                "Non-governmental organizations are playing a growing role in shaping the narrative. "
+                "Public opinion has shifted markedly, with support at historic highs in most regions. "
+                f"All signs point to {topic.lower()} remaining central to global progress for decades."
+            ),
+        },
+        {
+            "source": "TechCrunch",
+            "title": f"Startups Disrupting the {topic} Space Attract Billions in Funding",
+            "text": (
+                f"A new generation of startups is fundamentally disrupting the {topic.lower()} landscape. "
+                "Venture capital firms have poured billions into early-stage companies with bold visions. "
+                f"Founders describe {topic.lower()} as the defining entrepreneurial opportunity this decade. "
+                "Several companies achieved unicorn status within just two years of founding. "
+                "Traditional incumbents are responding with acquisitions and internal innovation programs. "
+                "Accelerators and incubators dedicated to the space have proliferated globally worldwide. "
+                "Customer adoption rates have exceeded even the most optimistic early projections. "
+                f"The regulatory environment for {topic.lower()} startups is evolving rapidly now. "
+                "Talent competition is fierce, with compensation packages reaching unprecedented heights. "
+                "Industry watchers expect several initial public offerings in the coming eighteen months."
+            ),
+        },
+        {
+            "source": "Science Daily",
+            "title": f"New Applications Found for {topic} Technology",
+            "text": (
+                f"Scientists have identified previously unexplored applications for {topic.lower()} technology. "
+                "The discoveries were made possible by advances in computational modeling and data analysis. "
+                f"Initial findings suggest {topic.lower()} could be applied in healthcare and agriculture. "
+                "Laboratory tests confirmed the viability of the approach under controlled conditions. "
+                "Field trials are now being organized in partnership with industry stakeholders. "
+                "The research team published their full methodology to enable peer verification. "
+                f"Experts described the results as genuinely significant for {topic.lower()} globally. "
+                "Commercialization timelines remain uncertain but development is progressing rapidly. "
+                "Patent applications have been filed in multiple jurisdictions around the world. "
+                "The team plans to expand its work with an international consortium of universities."
+            ),
+        },
+        {
+            "source": "Washington Post",
+            "title": f"Public Trust in {topic} Institutions at New High",
+            "text": (
+                f"Public trust in institutions working on {topic.lower()} has reached its highest level. "
+                "Annual surveys conducted across thirty nations show consistent upward trust trends. "
+                "Transparency initiatives launched by leading organizations are credited for improvement. "
+                f"Citizens report feeling better informed about {topic.lower()} than in any previous cycle. "
+                "Media coverage of the field has become more nuanced and less sensationalized recently. "
+                "Education campaigns have successfully demystified complex concepts for general audiences. "
+                "Young people in particular express high confidence in the institutions involved. "
+                f"Critics acknowledge progress but say more accountability mechanisms are still needed. "
+                "International rankings now include trust metrics alongside traditional performance indicators. "
+                "Sustained communication strategies are seen as key to maintaining these important gains."
+            ),
+        },
+        {
+            "source": "Forbes",
+            "title": f"Leaders Building {topic} Strategies for Long-Term Success",
+            "text": (
+                f"Forward-thinking leaders are embedding {topic.lower()} at the core of long-term strategies. "
+                "Boards of directors are devoting unprecedented time and resources to this priority area. "
+                f"Companies with mature {topic.lower()} strategies consistently outperform peers on metrics. "
+                "Talent development pipelines are being redesigned to build deep expertise from within. "
+                "External advisors specializing in the field are in high demand across all sectors. "
+                f"Risk management frameworks now explicitly account for {topic.lower()} related scenarios. "
+                "Stakeholder communications have evolved to reflect the strategic importance of the topic. "
+                "Annual reports increasingly feature dedicated sections on progress and organizational goals. "
+                "Leadership programs emphasize literacy in this area as a core professional competency. "
+                f"Organizations treating {topic.lower()} as a strategic asset gain sustainable advantage."
+            ),
+        },
+        {
+            "source": "BBC Science",
+            "title": f"How {topic} Is Reshaping Our Understanding of the World",
+            "text": (
+                f"Scientists say {topic.lower()} is fundamentally changing how we understand complex systems. "
+                "New research tools have made it possible to study phenomena that were previously invisible. "
+                f"The implications of {topic.lower()} discoveries extend far beyond the laboratory into society. "
+                "Interdisciplinary teams are combining expertise from multiple fields for better outcomes. "
+                "Funding agencies are prioritizing collaborative projects that span traditional boundaries. "
+                "Early career researchers report unprecedented opportunities to contribute meaningfully. "
+                f"Public engagement with {topic.lower()} science has grown substantially in recent years. "
+                "Museums and educational institutions are updating exhibits to reflect the latest findings. "
+                "Citizen science projects are enabling broader participation in the research process. "
+                f"The coming years promise even more transformative discoveries in {topic.lower()} research."
+            ),
+        },
+        
     ]
+        
     chosen = pool[: max(1, min(n, len(pool)))]
     return [
         {

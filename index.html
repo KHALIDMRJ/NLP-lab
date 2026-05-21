@@ -501,23 +501,21 @@ input[type="range"]::-moz-range-thumb{
   margin-bottom: 14px;
 }
 .article-strip{
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
-  overflow-x: auto;
-  padding-bottom: 12px;
-  scroll-snap-type: x mandatory;
+  width: 100%;
+  margin-top: 8px;
 }
-.article-strip::-webkit-scrollbar{ height: 7px; }
-.article-strip::-webkit-scrollbar-thumb{ background: var(--border); border-radius: 5px; }
 .article-card{
-  flex: 0 0 180px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 11px;
   padding: 14px;
-  scroll-snap-align: start;
-  display: flex; flex-direction: column;
+  display: flex;
+  flex-direction: column;
   transition: all 0.2s;
+  min-width: 0;
 }
 .article-card:hover{ border-color: var(--blue); transform: translateY(-2px); }
 .article-source{
@@ -3515,7 +3513,12 @@ function unlockSection(stepNum){
   sec.classList.remove('locked');
   sec.classList.add('unlocking');
   setTimeout(() => sec.classList.remove('unlocking'), 1100);
-  setStepActive('step' + stepNum + 'Btn', STEP_LABELS[stepNum]);
+  const btn = $('#step' + stepNum + 'Btn');
+  if (btn && btn.classList.contains('completed')) {
+    btn.disabled = false; // keep green but make clickable
+  } else {
+    setStepActive('step' + stepNum + 'Btn', STEP_LABELS[stepNum]);
+  }
 }
 function lockSection(stepNum){
   const sec = document.querySelector(`section[data-step="${stepNum}"]`);
@@ -3620,6 +3623,8 @@ async function rerunStep1(){
     updateRoadmap(1, 'done', `${data.articles.length} articles`);
     $('#dataChangedBanner').classList.add('show');
     resetSteps2to6();
+    // CRITICAL: unlock step 2 so user can continue pipeline
+    unlockSection(2);
 
   } catch(e){
     const errHtml = `<div class="error-card"><i class="ti ti-alert-circle"></i><div><strong>Error:</strong> ${escapeHtml(e.message || 'Collection failed')}</div></div>`;
@@ -3907,8 +3912,15 @@ async function rerunStep4(){
     updateRoadmap(4, 'done', `3 algorithms • ${sentLabel}`);
     addToStep4History(nSentences);
 
-    if (step5Completed) renderEvaluationResults(data);
-    if (step6Completed) renderConclusion();
+    // Always unlock step 5 after rerun so user can continue
+    unlockSection(5);
+    if (step5Completed) {
+      renderEvaluationResults(data);
+      if (step6Completed) {
+        unlockSection(6);
+        renderConclusion();
+      }
+    }
 
   } catch(e){
     const errHtml = `<div class="error-card"><i class="ti ti-alert-circle"></i><div><strong>Error:</strong> ${escapeHtml(e.message || 'Re-run failed — previous results unchanged')}</div></div>`;
@@ -3985,6 +3997,7 @@ async function runStep6(){
   renderConclusion();
   updateRoadmap(6, 'done', 'Complete');
   setStepCompleted('step6Btn', STEP_COMPLETE_LABELS[6]);
+  step6Completed = true;
 }
 
 /* -- bindings -- */
@@ -3994,6 +4007,8 @@ $('#step3Btn').addEventListener('click', runStep3);
 $('#step4Btn').addEventListener('click', runStep4);
 $('#step5Btn').addEventListener('click', runStep5);
 $('#step6Btn').addEventListener('click', runStep6);
+$('#collectRerunBtn').addEventListener('click', rerunStep1);
+$('#step4RerunBtn').addEventListener('click', rerunStep4);
 
 /* =========================================================
    RESET PIPELINE
@@ -4069,6 +4084,19 @@ function resetPipeline(){
 
   // re-lock sections 2-6
   for (let i = 2; i <= 6; i++) lockSection(i);
+
+  // reset re-run state
+  step4Completed = false;
+  step5Completed = false;
+  step6Completed = false;
+  step4History   = [];
+  $('#step1RerunBar').classList.remove('show');
+  $('#dataChangedBanner').classList.remove('show');
+  $('#step4RunArea').classList.remove('hidden');
+  $('#step4LastRun').classList.remove('show');
+  $('#step4RerunBar').classList.remove('show');
+  $('#step4HistoryRow').classList.remove('show');
+  $('#step4HistoryChips').innerHTML = '';
 
   // reset roadmap
   $$('.roadmap-node').forEach(n => {
