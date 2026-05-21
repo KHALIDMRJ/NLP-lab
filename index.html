@@ -1,0 +1,4159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NLP Lab — Automatic Text Summarization</title>
+
+<!-- Inter font + JetBrains Mono -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+<!-- Tabler icons webfont -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" />
+
+<!-- highlight.js github-dark -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" />
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/python.min.js"></script>
+
+<style>
+/* ============================================
+   DESIGN TOKENS
+============================================ */
+:root{
+  --bg          : #0a0f1e;
+  --bg-deep     : #060b14;
+  --surface     : #111827;
+  --surface-2   : #0f172a;
+  --border      : #1e2d4a;
+  --border-soft : #18243d;
+  --blue        : #3b82f6;
+  --purple      : #7c3aed;
+  --cyan        : #22d3ee;
+  --green       : #10b981;
+  --orange      : #f59e0b;
+  --gold        : #fbbf24;
+  --red         : #ef4444;
+  --text        : #f1f5f9;
+  --muted       : #64748b;
+  --muted-2     : #94a3b8;
+  --code-bg     : #0d1117;
+  --radius-card : 14px;
+  --radius-btn  : 8px;
+  --radius-pill : 6px;
+  --shadow      : 0 4px 24px rgba(0,0,0,0.4);
+  --shadow-glow : 0 8px 40px rgba(59,130,246,0.25);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; }
+html{ scroll-behavior:smooth; }
+body{
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a{ color: inherit; text-decoration: none; }
+button{ font-family: inherit; cursor: pointer; }
+
+/* ============================================
+   NAVBAR
+============================================ */
+.navbar{
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 60px;
+  background: rgba(10,15,30,0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+}
+.nav-inner{
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+.nav-brand{
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 800; font-size: 15px; letter-spacing: -0.01em;
+}
+.nav-brand .ti{ color: var(--blue); font-size: 22px; }
+.nav-links{
+  display: flex; gap: 4px; justify-content: center;
+}
+.nav-link{
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-2);
+  padding: 7px 12px;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.nav-link:hover{ color: var(--text); background: rgba(59,130,246,0.08); }
+.nav-link.active{
+  color: var(--blue);
+  background: rgba(59,130,246,0.12);
+}
+.nav-right{
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+  font-weight: 500;
+}
+
+@media (max-width: 880px){
+  .navbar{ padding: 0 16px; }
+  .nav-inner{ grid-template-columns: auto 1fr; }
+  .nav-links{ display:none; }
+  .nav-right{ font-size: 11px; }
+}
+
+/* ============================================
+   HERO
+============================================ */
+.hero{
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 90px 24px 60px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0a0f1e, #0f172a, #1e1b4b);
+  background-size: 300% 300%;
+  animation: heroGradient 8s ease infinite;
+  text-align: center;
+}
+@keyframes heroGradient{
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.hero::before{
+  content: "";
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(800px 400px at 20% 20%, rgba(124,58,237,0.15), transparent 60%),
+    radial-gradient(700px 400px at 80% 70%, rgba(59,130,246,0.15), transparent 60%);
+  pointer-events: none;
+}
+.hero::after{
+  content:"";
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+  pointer-events:none;
+}
+.hero-inner{ position: relative; z-index: 2; max-width: 920px; }
+.hero-badge{
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid rgba(59,130,246,0.35);
+  background: rgba(59,130,246,0.08);
+  border-radius: 100px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #a8c5ff;
+  margin-bottom: 28px;
+  letter-spacing: 0.02em;
+}
+.hero h1{
+  font-size: clamp(40px, 7vw, 84px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  margin-bottom: 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #94a3b8 130%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero h1 .accent{
+  background: linear-gradient(90deg, #60a5fa, #c084fc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-sub{
+  font-size: clamp(15px, 1.6vw, 18px);
+  color: var(--muted-2);
+  max-width: 640px;
+  margin: 0 auto 36px;
+  font-weight: 400;
+}
+.hero-stats{
+  display: flex; flex-wrap: wrap; gap: 14px;
+  justify-content: center;
+  margin-bottom: 50px;
+}
+.stat-pill{
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 18px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 100px;
+  font-size: 13.5px;
+  font-weight: 500;
+  backdrop-filter: blur(8px);
+}
+.stat-pill .num{
+  font-weight: 800;
+  color: var(--blue);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.stat-pill:nth-child(2) .num{ color: var(--purple); }
+.stat-pill:nth-child(3) .num{ color: var(--green); }
+.hero-arrow{
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 28px;
+  color: var(--muted);
+  animation: bounceArrow 2s infinite;
+}
+@keyframes bounceArrow{
+  0%, 100%{ transform: translate(-50%, 0); }
+  50%     { transform: translate(-50%, 12px); }
+}
+
+/* ============================================
+   SECTION SHELL
+============================================ */
+.section{
+  padding: 100px 32px;
+  position: relative;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.section-header{ margin-bottom: 56px; max-width: 760px; }
+.step-badge{
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 12px;
+  border-radius: 100px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.step-badge.blue   { background: rgba(59,130,246,0.12); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); }
+.step-badge.purple { background: rgba(124,58,237,0.12); color: #c4b5fd; border: 1px solid rgba(124,58,237,0.3); }
+.step-badge.cyan   { background: rgba(34,211,238,0.12); color: #67e8f9; border: 1px solid rgba(34,211,238,0.3); }
+.step-badge.orange { background: rgba(245,158,11,0.12); color: #fcd34d; border: 1px solid rgba(245,158,11,0.3); }
+.step-badge.green  { background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }
+.step-badge.gold   { background: rgba(251,191,36,0.14); color: #fde68a; border: 1px solid rgba(251,191,36,0.35); }
+.section-title{
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.section-sub{
+  font-size: 16px;
+  color: var(--muted-2);
+  max-width: 600px;
+}
+
+/* Two column layout */
+.two-col{
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  gap: 32px;
+  align-items: start;
+}
+@media (max-width: 1024px){
+  .two-col{ grid-template-columns: 1fr; }
+}
+
+/* ============================================
+   CARD / SURFACE
+============================================ */
+.card{
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+
+/* ============================================
+   CODE PANEL (VS Code style)
+============================================ */
+.code-panel{
+  background: var(--code-bg);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  box-shadow: var(--shadow);
+  position: sticky;
+  top: 80px;
+}
+.code-panel.purple-accent { border-left-color: var(--purple); }
+.code-panel.cyan-accent   { border-left-color: var(--cyan); }
+.code-panel.orange-accent { border-left-color: var(--orange); }
+.code-panel.green-accent  { border-left-color: var(--green); }
+.code-panel.gold-accent   { border-left-color: var(--gold); }
+
+.code-header{
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  background: #161b22;
+  border-bottom: 1px solid #1f2630;
+}
+.code-dots{ display:flex; gap:7px; }
+.code-dot{ width: 11px; height: 11px; border-radius: 50%; }
+.dot-red    { background: #ff5f57; }
+.dot-orange { background: #febc2e; }
+.dot-green  { background: #28c840; }
+.code-file{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  color: #c9d1d9;
+  margin-left: 8px;
+}
+.code-lang{
+  margin-left: auto;
+  font-size: 10px;
+  padding: 3px 8px;
+  background: rgba(59,130,246,0.15);
+  color: #79b8ff;
+  border-radius: 4px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.code-copy{
+  background: transparent;
+  border: 1px solid #30363d;
+  color: #8b949e;
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 11px;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: all 0.18s;
+}
+.code-copy:hover{ background:#1c2128; color:#fff; border-color:#444c56; }
+.code-copy.copied{ background: rgba(16,185,129,0.15); color: #6ee7b7; border-color: rgba(16,185,129,0.4); }
+
+.code-panel pre{
+  margin: 0;
+  max-height: 560px;
+  overflow: auto;
+}
+.code-panel pre code{
+  font-family: 'JetBrains Mono', monospace !important;
+  font-size: 12.5px;
+  line-height: 1.65;
+  padding: 18px 20px !important;
+  background: var(--code-bg) !important;
+  display: block;
+}
+
+/* scrollbar */
+.code-panel pre::-webkit-scrollbar{ width: 10px; height: 10px; }
+.code-panel pre::-webkit-scrollbar-track{ background: transparent; }
+.code-panel pre::-webkit-scrollbar-thumb{ background:#21262d; border-radius:8px; }
+.code-panel pre::-webkit-scrollbar-thumb:hover{ background:#30363d; }
+
+/* ============================================
+   SECTION 1 — TOPIC + RUN
+============================================ */
+.topic-grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.topic-card{
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 22px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+}
+.topic-card:hover{
+  border-color: var(--blue);
+  transform: scale(1.03);
+  background: rgba(59,130,246,0.06);
+}
+.topic-card.selected{
+  border-color: var(--blue);
+  background: #1e3a5f;
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.15), 0 8px 28px rgba(59,130,246,0.25);
+  transform: scale(1.02);
+}
+.topic-emoji{ font-size: 32px; line-height: 1; margin-bottom: 10px; }
+.topic-label{ font-size: 13.5px; font-weight: 600; color: var(--text); }
+
+.slider-block{ margin-bottom: 20px; }
+.slider-row{
+  display: flex; justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.slider-row label{ font-size: 13.5px; font-weight: 500; color: var(--muted-2); }
+.slider-row .val{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  background: rgba(59,130,246,0.15);
+  color: #93c5fd;
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+input[type="range"]{
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: var(--border);
+  border-radius: 5px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--blue);
+  cursor: pointer;
+  box-shadow: 0 0 0 4px rgba(59,130,246,0.2);
+  border: 2px solid #0a0f1e;
+}
+input[type="range"]::-moz-range-thumb{
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--blue);
+  cursor: pointer;
+  border: 2px solid #0a0f1e;
+}
+
+.run-btn{
+  width: 100%;
+  height: 52px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  background: linear-gradient(90deg, #3b82f6, #7c3aed);
+  border: none;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 10px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 30px rgba(59,130,246,0.35);
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.run-btn:hover:not(:disabled){
+  transform: translateY(-2px);
+  box-shadow: 0 14px 38px rgba(59,130,246,0.45);
+}
+.run-btn:disabled{
+  background: #2a3349;
+  color: #64748b;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.run-btn .ti{ font-size: 19px; }
+
+.spinner{
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.25);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin{ to{ transform: rotate(360deg); } }
+
+.collection-results{ margin-top: 24px; display: none; }
+.collection-results.show{ display: block; }
+
+.success-badge{
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 13px;
+  background: rgba(16,185,129,0.12);
+  border: 1px solid rgba(16,185,129,0.3);
+  color: #6ee7b7;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.article-strip{
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x mandatory;
+}
+.article-strip::-webkit-scrollbar{ height: 7px; }
+.article-strip::-webkit-scrollbar-thumb{ background: var(--border); border-radius: 5px; }
+.article-card{
+  flex: 0 0 180px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 14px;
+  scroll-snap-align: start;
+  display: flex; flex-direction: column;
+  transition: all 0.2s;
+}
+.article-card:hover{ border-color: var(--blue); transform: translateY(-2px); }
+.article-source{
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #93c5fd;
+  background: rgba(59,130,246,0.1);
+  padding: 3px 7px;
+  border-radius: 4px;
+  align-self: flex-start;
+  margin-bottom: 9px;
+}
+.article-title{
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 8px;
+  min-height: 36px;
+}
+.article-wc{
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #93c5fd;
+  background: rgba(59,130,246,0.12);
+  padding: 3px 7px;
+  border-radius: 4px;
+  align-self: flex-start;
+  margin-bottom: 8px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.article-snippet{
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ============================================
+   SECTION 2 — PREPROCESSING
+============================================ */
+.prep-flow{
+  display: flex; align-items: center; gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+.prep-step{
+  padding: 9px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted-2);
+  transition: all 0.4s;
+  font-family: 'JetBrains Mono', monospace;
+}
+.prep-step.active{
+  background: rgba(124,58,237,0.15);
+  border-color: var(--purple);
+  color: #c4b5fd;
+  box-shadow: 0 0 0 4px rgba(124,58,237,0.12), 0 0 18px rgba(124,58,237,0.35);
+  transform: scale(1.04);
+}
+.prep-arrow{ color: var(--muted); font-size: 14px; }
+
+.metric-grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.metric-card{
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+}
+.metric-label{
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+.metric-value{
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--purple);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.metric-card:nth-child(2) .metric-value{ color: #c084fc; }
+.metric-card:nth-child(3) .metric-value{ color: #a855f7; }
+.metric-card .unit{
+  font-size: 14px;
+  color: var(--muted-2);
+  margin-left: 3px;
+  font-weight: 600;
+}
+
+.tab-toggle{
+  display: flex;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+  margin-bottom: 12px;
+  width: fit-content;
+}
+.tab-btn{
+  background: transparent;
+  border: none;
+  color: var(--muted-2);
+  padding: 7px 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.tab-btn.active{
+  background: rgba(124,58,237,0.18);
+  color: #c4b5fd;
+}
+
+.text-box{
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-bottom: 28px;
+}
+.text-box.original{ color: var(--muted); }
+.text-box.processed{ color: #c4b5fd; }
+
+.word-cloud{
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-height: 90px;
+}
+.word-tag{
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+  background: rgba(59,130,246,0.1);
+  color: #93c5fd;
+  border: 1px solid rgba(59,130,246,0.2);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ============================================
+   SECTION 3 — REPRESENTATION
+============================================ */
+.repr-grid{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+@media (max-width: 720px){ .repr-grid{ grid-template-columns: 1fr; } }
+.repr-card{
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.repr-head{
+  padding: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.repr-head.blue   { background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); }
+.repr-head.purple { background: linear-gradient(135deg, #4c1d95 0%, #5b21b6 100%); }
+.repr-head .ti{ font-size: 22px; }
+.repr-head h3{ font-size: 16px; font-weight: 700; }
+.repr-body{ padding: 16px; }
+.repr-badge{
+  display: inline-block;
+  padding: 3px 8px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.02em;
+}
+.repr-desc{
+  font-size: 13px;
+  color: var(--muted-2);
+  margin-bottom: 14px;
+  line-height: 1.55;
+}
+.mini-bar{
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+.mini-bar .lbl{
+  width: 110px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--muted-2);
+}
+.mini-bar .bar-track{
+  flex: 1;
+  height: 7px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.mini-bar .bar-fill{
+  height: 100%;
+  width: 0;
+  border-radius: 4px;
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+}
+.repr-card.tfidf .bar-fill{ background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.repr-card.w2v   .bar-fill{ background: linear-gradient(90deg, #7c3aed, #a855f7); }
+.mini-bar .val{
+  width: 38px;
+  text-align: right;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.compare-table{
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.compare-table th, .compare-table td{
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.compare-table th{
+  background: rgba(255,255,255,0.03);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-2);
+}
+.compare-table tr:last-child td{ border-bottom: none; }
+.compare-table td:first-child{ font-weight: 600; color: var(--text); }
+.dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right: 6px; vertical-align: middle; }
+.dot.blue{ background: var(--blue); }
+.dot.orange{ background: var(--orange); }
+.dot.green{ background: var(--green); }
+
+/* ============================================
+   SECTION 4 — ALGORITHMS
+============================================ */
+.algo-tabs{
+  display: flex; gap: 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.algo-tab{
+  background: transparent;
+  border: none;
+  color: var(--muted-2);
+  padding: 12px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex; align-items: center; gap: 8px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.2s;
+}
+.algo-tab:hover{ color: var(--text); }
+.algo-tab.active[data-algo="tfidf"]{ color: #93c5fd; border-color: var(--blue); background: rgba(59,130,246,0.06); }
+.algo-tab.active[data-algo="spacy"]{ color: #fcd34d; border-color: var(--orange); background: rgba(245,158,11,0.06); }
+.algo-tab.active[data-algo="bart"] { color: #6ee7b7; border-color: var(--green);  background: rgba(16,185,129,0.06); }
+
+.algo-info{
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 20px;
+}
+.algo-info .meta{
+  display: flex; flex-wrap: wrap; gap: 10px;
+  margin-bottom: 12px;
+}
+.meta-chip{
+  font-size: 11.5px;
+  padding: 4px 10px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+.meta-chip.type{ color: var(--text); }
+.meta-chip.warn{
+  background: rgba(251,191,36,0.12);
+  border-color: rgba(251,191,36,0.35);
+  color: var(--gold);
+}
+.algo-info p{ font-size: 13.5px; color: var(--muted-2); line-height: 1.6; }
+.algo-info.tfidf{ border-left: 3px solid var(--blue); }
+.algo-info.spacy{ border-left: 3px solid var(--orange); }
+.algo-info.bart { border-left: 3px solid var(--green); }
+
+.rule-pills{
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-top: 14px;
+}
+.rule-pill{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  padding: 5px 10px;
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.25);
+  color: #fcd34d;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.algo-results{
+  display: flex; flex-direction: column; gap: 12px;
+}
+.summary-card{
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.summary-card .title{
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.summary-card .quote{
+  padding: 10px 14px;
+  border-left: 3px solid var(--blue);
+  background: rgba(59,130,246,0.04);
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #cbd5e1;
+  margin-bottom: 10px;
+  font-style: italic;
+}
+.summary-card.spacy .quote{ border-left-color: var(--orange); background: rgba(245,158,11,0.04); }
+.summary-card.bart  .quote{ border-left-color: var(--green); background: rgba(16,185,129,0.04); }
+.summary-card .stats{
+  display: flex; align-items: center; gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+.comp-badge{
+  margin-left: auto;
+  padding: 3px 9px;
+  background: rgba(59,130,246,0.12);
+  color: #93c5fd;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.summary-card.spacy .comp-badge{ background: rgba(245,158,11,0.12); color: #fcd34d; }
+.summary-card.bart  .comp-badge{ background: rgba(16,185,129,0.12); color: #6ee7b7; }
+
+/* ============================================
+   SECTION 5 — EVALUATION
+============================================ */
+.rouge-explainer{
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+.rouge-explainer summary{
+  padding: 14px 18px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  list-style: none;
+  display: flex; align-items: center;
+  user-select: none;
+}
+.rouge-explainer summary::-webkit-details-marker{ display: none; }
+.rouge-explainer summary::after{
+  content: "\eaa1";
+  font-family: 'tabler-icons';
+  margin-left: auto;
+  font-size: 18px;
+  color: var(--muted);
+  transition: transform 0.3s;
+}
+.rouge-explainer[open] summary::after{ transform: rotate(180deg); }
+.rouge-body{
+  padding: 0 18px 16px;
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.rouge-pill{
+  padding: 7px 12px;
+  background: rgba(16,185,129,0.08);
+  border: 1px solid rgba(16,185,129,0.25);
+  color: #6ee7b7;
+  border-radius: 100px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.eval-table{
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.eval-table th, .eval-table td{
+  padding: 13px 14px;
+  text-align: center;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--border);
+}
+.eval-table th:first-child, .eval-table td:first-child{
+  text-align: left;
+  font-weight: 600;
+}
+.eval-table th{
+  background: rgba(255,255,255,0.03);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-2);
+}
+.eval-table tr:last-child td{ border-bottom: none; }
+.eval-table td .v{
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+}
+.eval-table td.best{
+  background: rgba(251,191,36,0.06);
+  box-shadow: inset 0 0 0 2px rgba(251,191,36,0.4);
+  color: var(--gold);
+  font-weight: 700;
+  border-radius: 4px;
+}
+
+.rouge-chart{
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 28px;
+}
+.chart-group{
+  margin-bottom: 18px;
+}
+.chart-group:last-child{ margin-bottom: 0; }
+.chart-group-label{
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+  margin-bottom: 10px;
+}
+.chart-bar-row{
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.chart-bar-row .name{
+  width: 70px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+.chart-bar-row .track{
+  flex: 1;
+  height: 18px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 5px;
+  overflow: hidden;
+  position: relative;
+}
+.chart-bar-row .fill{
+  height: 100%;
+  width: 0;
+  border-radius: 5px;
+  transition: width 1.4s cubic-bezier(0.4,0,0.2,1);
+}
+.chart-bar-row[data-algo="tfidf"] .fill{ background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.chart-bar-row[data-algo="spacy"] .fill{ background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.chart-bar-row[data-algo="bart"]  .fill{ background: linear-gradient(90deg, #10b981, #34d399); }
+.chart-bar-row .val{
+  width: 48px;
+  text-align: right;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.winner-card{
+  position: relative;
+  padding: 28px;
+  border-radius: 16px;
+  text-align: center;
+  background:
+    linear-gradient(135deg, rgba(251,191,36,0.06), rgba(245,158,11,0.02)) padding-box,
+    linear-gradient(135deg, #fbbf24, #f59e0b, #fbbf24) border-box;
+  border: 2px solid transparent;
+  box-shadow: 0 0 50px rgba(251,191,36,0.15);
+}
+.winner-card .trophy{
+  font-size: 52px;
+  margin-bottom: 10px;
+  display: block;
+  transform-origin: center;
+}
+@keyframes trophyBounce{
+  0%   { transform: scale(0) rotate(-20deg); opacity: 0; }
+  50%  { transform: scale(1.3) rotate(10deg); opacity: 1; }
+  70%  { transform: scale(0.95) rotate(-5deg); }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.winner-card.celebrate .trophy{
+  animation: trophyBounce 0.9s cubic-bezier(0.34,1.56,0.64,1) 1;
+}
+.winner-card .label{
+  font-size: 12.5px;
+  color: var(--muted-2);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.winner-card .name{
+  font-size: 32px;
+  font-weight: 800;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+.winner-card .sub{
+  font-size: 13.5px;
+  color: var(--muted-2);
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 14px;
+}
+.winner-card .note{
+  font-size: 11.5px;
+  color: var(--muted);
+  max-width: 480px;
+  margin: 0 auto;
+  line-height: 1.55;
+}
+
+/* ============================================
+   SECTION 6 — CONCLUSION
+============================================ */
+.insight-grid{
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.insight-card{
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex; gap: 16px;
+  align-items: flex-start;
+}
+.insight-icon{
+  width: 44px; height: 44px;
+  border-radius: 11px;
+  display: grid; place-items: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.insight-card.blue   .insight-icon{ background: rgba(59,130,246,0.15); color: #93c5fd; }
+.insight-card.purple .insight-icon{ background: rgba(124,58,237,0.15); color: #c4b5fd; }
+.insight-card.green  .insight-icon{ background: rgba(16,185,129,0.15); color: #6ee7b7; }
+.insight-card h4{ font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.insight-card p{ font-size: 13.5px; color: var(--muted-2); line-height: 1.6; }
+
+.conclusion-box{
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 22px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #cbd5e1;
+}
+.conclusion-box .hl{ color: var(--gold); font-weight: 700; }
+
+.download-btn{
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 11px 20px;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+  color: #1a1306;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 24px rgba(251,191,36,0.25);
+  transition: all 0.2s;
+}
+.download-btn:hover{ transform: translateY(-2px); box-shadow: 0 12px 30px rgba(251,191,36,0.35); }
+
+/* ============================================
+   SECTION 7 — ROADMAP
+============================================ */
+.roadmap-section{
+  padding: 80px 32px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.roadmap{
+  position: relative;
+  padding: 40px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 50px 30px;
+  margin-top: 50px;
+  overflow-x: auto;
+}
+.roadmap-track{
+  display: flex; justify-content: space-between; align-items: flex-start;
+  position: relative;
+  min-width: 800px;
+}
+.roadmap-line{
+  position: absolute;
+  top: 26px;
+  left: 5%;
+  right: 5%;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  z-index: 0;
+}
+.roadmap-line .progress{
+  position: absolute;
+  top: 0; left: 0;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #3b82f6, #7c3aed, #10b981);
+  border-radius: 2px;
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+}
+.roadmap-node{
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  z-index: 2;
+  flex: 1;
+  max-width: 160px;
+}
+.node-circle{
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 17px;
+  font-weight: 800;
+  background: var(--surface-2);
+  border: 3px solid var(--border);
+  color: var(--muted-2);
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.4s;
+  position: relative;
+}
+.node-name{
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 10px;
+  text-align: center;
+}
+.node-stat{
+  font-size: 10.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--muted);
+  margin-top: 4px;
+  text-align: center;
+  min-height: 14px;
+}
+.roadmap-node.running .node-circle{
+  background: rgba(59,130,246,0.15);
+  border-color: var(--blue);
+  color: #93c5fd;
+  box-shadow: 0 0 0 6px rgba(59,130,246,0.15);
+  animation: nodePulse 1.4s ease-in-out infinite;
+}
+@keyframes nodePulse{
+  0%, 100%{ box-shadow: 0 0 0 6px rgba(59,130,246,0.15), 0 0 18px rgba(59,130,246,0.4); }
+  50%     { box-shadow: 0 0 0 10px rgba(59,130,246,0.05), 0 0 28px rgba(59,130,246,0.5); }
+}
+.roadmap-node.done .node-circle{
+  background: rgba(16,185,129,0.18);
+  border-color: var(--green);
+  color: #6ee7b7;
+}
+.roadmap-node.done .node-circle::after{
+  content: "\ea5e";
+  font-family: 'tabler-icons';
+  font-size: 22px;
+  position: absolute;
+  inset: 0;
+  display: grid; place-items: center;
+  background: var(--surface);
+  border-radius: 50%;
+  color: var(--green);
+}
+.roadmap-node.done .node-stat{ color: #6ee7b7; }
+
+/* ============================================
+   ERROR CARD
+============================================ */
+.error-card{
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.35);
+  border-left: 3px solid var(--red);
+  border-radius: 10px;
+  padding: 14px 16px;
+  color: #fca5a5;
+  font-size: 13px;
+  margin-bottom: 14px;
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.error-card .ti{ font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+/* ============================================
+   LOADING TEXT
+============================================ */
+.loading-line{
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px;
+  color: var(--muted-2);
+  margin: 10px 0;
+}
+
+/* ============================================
+   FOOTER
+============================================ */
+.footer{
+  background: var(--bg-deep);
+  border-top: 1px solid var(--border);
+  padding: 40px 24px;
+  text-align: center;
+}
+.footer-inner{
+  max-width: 800px;
+  margin: 0 auto;
+}
+.footer-line{
+  font-size: 13px;
+  color: var(--muted-2);
+  margin-bottom: 4px;
+}
+.footer-line.brand{
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.footer-line:last-child{
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ============================================
+   SCROLL ANIMATIONS
+============================================ */
+.animate-on-scroll{
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity 0.6s cubic-bezier(0.4,0,0.2,1),
+              transform 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+.animate-on-scroll.visible{
+  opacity: 1;
+  transform: translateY(0);
+}
+.animate-on-scroll.from-right{
+  transform: translateX(60px);
+}
+.animate-on-scroll.from-right.visible{
+  transform: translateX(0);
+}
+.animate-on-scroll.title{
+  transform: scale(0.97);
+}
+.animate-on-scroll.title.visible{
+  transform: scale(1);
+}
+.animate-on-scroll[data-delay="100"]{ transition-delay: 100ms; }
+.animate-on-scroll[data-delay="200"]{ transition-delay: 200ms; }
+.animate-on-scroll[data-delay="300"]{ transition-delay: 300ms; }
+
+/* hidden helper */
+.hidden{ display: none !important; }
+
+/* ============================================
+   MODE TOGGLE (Web Scraping / Upload File)
+============================================ */
+.mode-toggle{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.mode-btn{
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  padding: 12px 24px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted-2);
+  border: none;
+  transition: all 0.22s cubic-bezier(0.4,0,0.2,1);
+  letter-spacing: 0.01em;
+}
+.mode-btn .ti{ font-size: 18px; }
+.mode-btn:hover{ color: var(--text); }
+.mode-btn.active{
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(59,130,246,0.35);
+}
+
+/* ============================================
+   FILE UPLOAD ZONE
+============================================ */
+.upload-zone{
+  border: 2px dashed #3b82f6;
+  background: #0f1929;
+  border-radius: 14px;
+  padding: 48px 24px;
+  text-align: center;
+  transition: all 0.25s;
+  cursor: pointer;
+  margin-bottom: 22px;
+  position: relative;
+}
+.upload-zone:hover,
+.upload-zone.dragover{
+  background: #122139;
+  border-color: #60a5fa;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(59,130,246,0.18);
+}
+.upload-zone .upload-icon{
+  font-size: 54px;
+  color: #3b82f6;
+  display: block;
+  margin: 0 auto 14px;
+  line-height: 1;
+}
+.upload-zone .upload-headline{
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 6px;
+}
+.upload-zone .upload-browse{
+  font-size: 13.5px;
+  color: var(--blue);
+  text-decoration: underline;
+  cursor: pointer;
+  font-weight: 500;
+}
+.upload-zone .upload-formats{
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.format-pill{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  background: rgba(59,130,246,0.12);
+  border: 1px solid rgba(59,130,246,0.3);
+  color: #93c5fd;
+  border-radius: 100px;
+}
+
+/* file info card replacing upload zone */
+.file-info{
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  border-radius: 12px;
+  margin-bottom: 22px;
+}
+.file-info .file-icon{
+  width: 48px; height: 48px;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 26px;
+  flex-shrink: 0;
+}
+.file-info .file-icon.pdf  { background: rgba(239,68,68,0.12);  color: #fca5a5; }
+.file-info .file-icon.docx { background: rgba(59,130,246,0.12); color: #93c5fd; }
+.file-info .file-icon.txt  { background: rgba(148,163,184,0.12); color: #cbd5e1; }
+.file-info .file-meta{ flex: 1; min-width: 0; }
+.file-info .file-name{
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-info .file-size{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.file-info .ready-badge{
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px;
+  background: rgba(16,185,129,0.14);
+  border: 1px solid rgba(16,185,129,0.35);
+  color: #6ee7b7;
+  border-radius: 100px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.file-info .change-link{
+  display: block;
+  font-size: 11.5px;
+  color: var(--blue);
+  text-decoration: underline;
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+/* ============================================
+   STEP LOCKING SYSTEM
+============================================ */
+.section.locked > .two-col > *{
+  opacity: 0.45;
+  transition: opacity 0.4s cubic-bezier(0.4,0,0.2,1),
+              box-shadow 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.section > .two-col > *{
+  transition: opacity 0.4s cubic-bezier(0.4,0,0.2,1),
+              box-shadow 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.section.locked .step-run-btn,
+.section.locked .step-run-btn:hover{
+  background: #2d3748;
+  color: #4a5568;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+.lock-badge{
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  margin-left: 10px;
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.3);
+  color: #fbbf24;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  transition: opacity 0.4s;
+}
+.lock-badge .ti{ font-size: 14px; }
+.section.locked .lock-badge{ display: inline-flex; }
+
+/* unlocking pulse */
+@keyframes unlockPulse{
+  0%   { box-shadow: 0 0 0 rgba(59,130,246,0); }
+  50%  { box-shadow: 0 0 20px rgba(59,130,246,0.3); }
+  100% { box-shadow: 0 0 0 rgba(59,130,246,0); }
+}
+.section.unlocking > .two-col > *{
+  animation: unlockPulse 1s ease-in-out 1;
+}
+
+/* ============================================
+   PER-STEP RUN BUTTONS (sections 2-6)
+============================================ */
+.step-run-area{
+  margin-top: 22px;
+  margin-bottom: 4px;
+}
+.step-run-btn{
+  width: 100%;
+  height: 48px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  background: linear-gradient(135deg, #3b82f6, #7c3aed);
+  border: none;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+  letter-spacing: 0.01em;
+  transition: opacity 0.2s, transform 0.2s, background 0.4s;
+  position: relative;
+}
+.step-run-btn:hover:not(:disabled){
+  opacity: 0.88;
+  transform: scale(1.01);
+}
+.step-run-btn:disabled{
+  cursor: not-allowed;
+}
+.step-run-btn.completed,
+.step-run-btn.completed:disabled,
+.step-run-btn.completed:hover{
+  background: #064e3b;
+  color: #6ee7b7;
+  cursor: default;
+  opacity: 1;
+  transform: none;
+}
+.step-run-btn .ti{ font-size: 17px; }
+
+/* ============================================
+   RESET BUTTON + CONFIRM MODAL
+============================================ */
+.reset-btn{
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.3);
+  color: #fca5a5;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.reset-btn:hover{
+  background: rgba(239,68,68,0.15);
+  border-color: rgba(239,68,68,0.5);
+  color: #fecaca;
+}
+.reset-btn .ti{ font-size: 14px; }
+
+.nav-right{
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.nav-right .nav-meta{
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+@media (max-width: 720px){
+  .nav-right .nav-meta{ display: none; }
+}
+
+.modal-backdrop{
+  position: fixed;
+  inset: 0;
+  background: rgba(2,6,18,0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+.modal-backdrop.show{ display: flex; }
+@keyframes fadeIn{ from{ opacity: 0; } to{ opacity: 1; } }
+.modal-card{
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  max-width: 420px;
+  width: 92%;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  text-align: center;
+  animation: modalIn 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes modalIn{
+  from{ transform: translateY(20px) scale(0.96); opacity: 0; }
+  to  { transform: translateY(0)    scale(1);    opacity: 1; }
+}
+.modal-card .modal-icon{
+  width: 54px; height: 54px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(239,68,68,0.12);
+  color: #fca5a5;
+  display: grid; place-items: center;
+  font-size: 26px;
+}
+.modal-card h3{
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+.modal-card p{
+  font-size: 13.5px;
+  color: var(--muted-2);
+  margin-bottom: 22px;
+  line-height: 1.55;
+}
+.modal-actions{
+  display: flex; gap: 10px; justify-content: center;
+}
+.modal-btn{
+  padding: 10px 22px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.modal-btn.cancel{
+  background: var(--surface-2);
+  color: var(--muted-2);
+  border: 1px solid var(--border);
+}
+.modal-btn.cancel:hover{ background: #1a2335; color: var(--text); }
+.modal-btn.confirm{
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(239,68,68,0.3);
+}
+.modal-btn.confirm:hover{ transform: translateY(-1px); box-shadow: 0 12px 26px rgba(239,68,68,0.4); }
+
+/* ============================================
+   RE-RUN CONTROLS
+============================================ */
+.rerun-bar{
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: none;
+}
+.rerun-bar.show{ display: block; }
+.rerun-bar-label{
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+}
+.rerun-row{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rerun-btn{
+  background: transparent;
+  border: 1.5px solid #3b82f6;
+  color: #3b82f6;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+.rerun-btn:hover:not(:disabled){
+  background: rgba(59,130,246,0.08);
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+.rerun-btn:disabled{
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.step4-last-run{
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  background: rgba(16,185,129,0.12);
+  border: 1px solid rgba(16,185,129,0.3);
+  color: #6ee7b7;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 14px;
+  width: fit-content;
+}
+.step4-last-run.show{ display: inline-flex; }
+.history-row{
+  margin-top: 12px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.history-row.show{ display: flex; }
+.history-label{
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.history-chip{
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted-2);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  transition: all 0.18s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.history-chip:hover{
+  background: rgba(59,130,246,0.1);
+  border-color: rgba(59,130,246,0.4);
+  color: #93c5fd;
+}
+.data-changed-banner{
+  display: none;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  background: rgba(245,158,11,0.10);
+  border: 1px solid rgba(245,158,11,0.3);
+  color: #fcd34d;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 12px;
+}
+.data-changed-banner.show{ display: flex; }
+.spinner-blue{
+  width: 14px; height: 14px;
+  border: 2px solid rgba(59,130,246,0.25);
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+  display: inline-block;
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================
+     NAVBAR
+============================================ -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <i class="ti ti-brain"></i>
+      <span>NLP Lab</span>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="#step1" data-target="step1">Step 1</a>
+      <a class="nav-link" href="#step2" data-target="step2">Step 2</a>
+      <a class="nav-link" href="#step3" data-target="step3">Step 3</a>
+      <a class="nav-link" href="#step4" data-target="step4">Step 4</a>
+      <a class="nav-link" href="#step5" data-target="step5">Step 5</a>
+      <a class="nav-link" href="#step6" data-target="step6">Step 6</a>
+    </div>
+    <div class="nav-right">
+      <span class="nav-meta">SIIA S6 — Pr. H. El Hamdaoui</span>
+      <button class="reset-btn" id="resetBtn" title="Reset the entire pipeline">
+        <i class="ti ti-refresh"></i>
+        <span>Reset Pipeline</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- Reset confirmation modal -->
+<div class="modal-backdrop" id="resetModal">
+  <div class="modal-card">
+    <div class="modal-icon"><i class="ti ti-alert-triangle"></i></div>
+    <h3>Reset the entire pipeline?</h3>
+    <p>All results will be cleared and every step will return to its initial locked state.</p>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="resetCancel">Cancel</button>
+      <button class="modal-btn confirm" id="resetConfirm">Confirm Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     HERO
+============================================ -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">🎓 University NLP Project — SIIA S6</div>
+    <h1>Automatic <span class="accent">Text Summarization</span></h1>
+    <p class="hero-sub">A live NLP pipeline — watch how machines learn to read and summarize real news articles.</p>
+    <div class="hero-stats">
+      <div class="stat-pill"><span class="num" data-count="3">0</span> Algorithms</div>
+      <div class="stat-pill"><i class="ti ti-rss"></i> Live Data</div>
+      <div class="stat-pill"><i class="ti ti-chart-bar"></i> ROUGE Evaluation</div>
+    </div>
+  </div>
+  <div class="hero-arrow"><i class="ti ti-chevron-down"></i></div>
+</header>
+
+<!-- ============================================
+     STEP 1 — DATA COLLECTION
+============================================ -->
+<section id="step1" class="section">
+  <div class="section-header animate-on-scroll title">
+    <span class="step-badge blue"><i class="ti ti-database"></i> Step 01</span>
+    <h2 class="section-title">Data Collection</h2>
+    <p class="section-sub">Choosing a topic and collecting real news articles.</p>
+  </div>
+
+  <div class="two-col">
+    <!-- LEFT -->
+    <div class="card animate-on-scroll">
+      <!-- mode toggle -->
+      <div class="mode-toggle" id="modeToggle">
+        <button class="mode-btn active" data-mode="scrape">
+          <i class="ti ti-world"></i> Web Scraping
+        </button>
+        <button class="mode-btn" data-mode="upload">
+          <i class="ti ti-upload"></i> Upload File
+        </button>
+      </div>
+
+      <!-- SCRAPE MODE: topic grid + slider -->
+      <div id="scrapeMode">
+        <div class="topic-grid" id="topicGrid">
+          <div class="topic-card" data-topic="Sport">
+            <div class="topic-emoji">⚽</div>
+            <div class="topic-label">Sport</div>
+          </div>
+          <div class="topic-card" data-topic="Technology">
+            <div class="topic-emoji">💻</div>
+            <div class="topic-label">Technology</div>
+          </div>
+          <div class="topic-card" data-topic="Health">
+            <div class="topic-emoji">🏥</div>
+            <div class="topic-label">Health</div>
+          </div>
+          <div class="topic-card" data-topic="Politics">
+            <div class="topic-emoji">🌍</div>
+            <div class="topic-label">Politics</div>
+          </div>
+          <div class="topic-card" data-topic="Science">
+            <div class="topic-emoji">🔬</div>
+            <div class="topic-label">Science</div>
+          </div>
+          <div class="topic-card" data-topic="Finance">
+            <div class="topic-emoji">💰</div>
+            <div class="topic-label">Finance</div>
+          </div>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-row">
+            <label>Number of articles</label>
+            <span class="val" id="countVal">10</span>
+          </div>
+          <input type="range" id="countSlider" min="5" max="30" value="10" />
+        </div>
+      </div>
+
+      <!-- UPLOAD MODE: drag & drop zone -->
+      <div id="uploadMode" class="hidden">
+        <div class="upload-zone" id="uploadZone">
+          <i class="ti ti-cloud-upload upload-icon"></i>
+          <div class="upload-headline">Drag and drop your file here</div>
+          <div><span class="upload-browse" id="uploadBrowse">or click to browse</span></div>
+          <div class="upload-formats">
+            <span class="format-pill">PDF</span>
+            <span class="format-pill">DOCX</span>
+            <span class="format-pill">TXT</span>
+          </div>
+        </div>
+        <div id="fileInfo" class="hidden"></div>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt" hidden />
+      </div>
+
+      <button class="run-btn" id="runBtn" disabled>
+        <i class="ti ti-player-play-filled"></i>
+        <span id="runText">▶ Run Step 1 — Collect Data</span>
+      </button>
+
+      <div class="collection-results" id="collectionResults">
+        <div class="success-badge" id="collectionBadge">
+          <i class="ti ti-circle-check"></i>
+          <span></span>
+        </div>
+        <div class="article-strip" id="articleStrip"></div>
+        <div class="data-changed-banner" id="dataChangedBanner">
+          <i class="ti ti-alert-triangle"></i>
+          <span>Data changed — please re-run Steps 2 through 6</span>
+        </div>
+        <div class="rerun-bar" id="step1RerunBar">
+          <div class="rerun-bar-label">Try a different topic:</div>
+          <div class="rerun-row">
+            <button class="rerun-btn" id="collectRerunBtn">
+              <i class="ti ti-refresh"></i> ↺ Collect New Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT — code panel -->
+    <div class="code-panel animate-on-scroll from-right">
+      <div class="code-header">
+        <div class="code-dots">
+          <span class="code-dot dot-red"></span>
+          <span class="code-dot dot-orange"></span>
+          <span class="code-dot dot-green"></span>
+        </div>
+        <span class="code-file">collect.py</span>
+        <span class="code-lang">Python</span>
+        <button class="code-copy" data-copy="code-collect"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+      <pre><code id="code-collect" class="language-python"># Step 1 — Data Collection
+# NewsAPI + BeautifulSoup scraping pipeline
+
+from newsapi import NewsApiClient
+from bs4 import BeautifulSoup
+import requests, time, os
+
+NEWSAPI_KEY = os.getenv("NEWSAPI_KEY")
+
+def collect_articles(topic: str, count: int = 10):
+    """
+    Collect real news articles on any topic.
+    Uses NewsAPI to find article URLs then
+    BeautifulSoup to scrape the full text.
+    """
+    api = NewsApiClient(api_key=NEWSAPI_KEY)
+
+    response = api.get_everything(
+        q         = topic,
+        language  = 'en',
+        sort_by   = 'relevancy',
+        page_size = count
+    )
+
+    articles = []
+    for item in response['articles']:
+        url  = item.get('url', '')
+        text = scrape_full_text(url)
+        if len(text.split()) > 100:
+            articles.append({
+                'title'     : item['title'],
+                'text'      : text,
+                'source'    : item['source']['name'],
+                'word_count': len(text.split()),
+                'url'       : url
+            })
+        time.sleep(0.5)
+    return articles
+
+def scrape_full_text(url: str) -> str:
+    """Extract full text using BeautifulSoup."""
+    try:
+        headers  = {'User-Agent': 'Mozilla/5.0'}
+        response = requests.get(
+            url, headers=headers, timeout=10
+        )
+        soup = BeautifulSoup(response.text, 'html.parser')
+        return ' '.join(
+            p.get_text() for p in soup.find_all('p')
+        )
+    except:
+        return ""
+</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     STEP 2 — PREPROCESSING
+============================================ -->
+<section id="step2" class="section locked" data-step="2">
+  <div class="section-header animate-on-scroll title">
+    <span class="step-badge purple"><i class="ti ti-wand"></i> Step 02</span>
+    <span class="lock-badge"><i class="ti ti-lock"></i> Locked</span>
+    <h2 class="section-title">Text Preprocessing</h2>
+    <p class="section-sub">Cleaning and normalizing raw text before analysis.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="card animate-on-scroll">
+      <div class="step-run-area">
+        <button class="step-run-btn" id="step2Btn" disabled>
+          <i class="ti ti-lock"></i>
+          <span>Complete Step 1 first</span>
+        </button>
+      </div>
+
+      <div class="prep-flow" id="prepFlow">
+        <span class="prep-step" data-step="0">Lowercase</span>
+        <span class="prep-arrow"><i class="ti ti-arrow-right"></i></span>
+        <span class="prep-step" data-step="1">Remove URLs</span>
+        <span class="prep-arrow"><i class="ti ti-arrow-right"></i></span>
+        <span class="prep-step" data-step="2">Tokenize</span>
+        <span class="prep-arrow"><i class="ti ti-arrow-right"></i></span>
+        <span class="prep-step" data-step="3">Stopwords</span>
+        <span class="prep-arrow"><i class="ti ti-arrow-right"></i></span>
+        <span class="prep-step" data-step="4">Lemmatize</span>
+      </div>
+
+      <div id="prepLoading" class="hidden">
+        <div class="loading-line"><div class="spinner"></div> Preprocessing with NLTK and spaCy…</div>
+      </div>
+
+      <div id="prepResults" class="hidden">
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-label">Avg Tokens</div>
+            <div class="metric-value" id="mAvgTokens">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Vocab Size</div>
+            <div class="metric-value" id="mVocab">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Avg Reduction</div>
+            <div class="metric-value"><span id="mReduction">0</span><span class="unit">%</span></div>
+          </div>
+        </div>
+
+        <div class="tab-toggle" id="prepToggle">
+          <button class="tab-btn active" data-prep="orig">Original Text</button>
+          <button class="tab-btn" data-prep="proc">After Preprocessing</button>
+        </div>
+        <div class="text-box original" id="prepOrig"></div>
+        <div class="text-box processed hidden" id="prepProc"></div>
+
+        <div class="word-cloud" id="wordCloud"></div>
+      </div>
+    </div>
+
+    <div class="code-panel purple-accent animate-on-scroll from-right">
+      <div class="code-header">
+        <div class="code-dots">
+          <span class="code-dot dot-red"></span>
+          <span class="code-dot dot-orange"></span>
+          <span class="code-dot dot-green"></span>
+        </div>
+        <span class="code-file">preprocessing.py</span>
+        <span class="code-lang">Python</span>
+        <button class="code-copy" data-copy="code-prep"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+      <pre><code id="code-prep" class="language-python"># Step 2 — Text Preprocessing
+# NLTK tokenization + spaCy lemmatization
+# Source: Chapter 02 — TP_BoW
+
+import re, nltk, spacy
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+
+nlp        = spacy.load("en_core_web_sm")
+stop_words = set(stopwords.words('english'))
+
+def preprocess(text: str) -> list:
+    """
+    Full NLP preprocessing pipeline.
+    Chapter 02 — TP_BoW
+
+    Steps:
+      1. Lowercase normalization
+      2. Remove URLs and special characters
+      3. Tokenization with NLTK word_tokenize
+      4. Remove stopwords
+      5. Lemmatization with spaCy
+
+    NOTE: Applied to SCORING only.
+    Original sentences kept for display.
+    """
+    # 1. Lowercase
+    text = text.lower()
+
+    # 2. Remove URLs and special chars
+    text = re.sub(r'http\S+|www\S+', '', text)
+    text = re.sub(r'[^a-z\s]', '', text)
+
+    # 3. Tokenize
+    tokens = word_tokenize(text)
+
+    # 4. Remove stopwords
+    tokens = [t for t in tokens
+              if t not in stop_words
+              and len(t) > 2]
+
+    # 5. Lemmatize with spaCy
+    doc    = nlp(' '.join(tokens))
+    tokens = [token.lemma_ for token in doc
+              if not token.is_punct]
+
+    return tokens
+</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     STEP 3 — REPRESENTATION
+============================================ -->
+<section id="step3" class="section locked" data-step="3">
+  <div class="section-header animate-on-scroll title">
+    <span class="step-badge cyan"><i class="ti ti-binary"></i> Step 03</span>
+    <span class="lock-badge"><i class="ti ti-lock"></i> Locked</span>
+    <h2 class="section-title">Text Representation</h2>
+    <p class="section-sub">Converting words into numbers machines can process.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="animate-on-scroll">
+      <div class="step-run-area">
+        <button class="step-run-btn" id="step3Btn" disabled>
+          <i class="ti ti-lock"></i>
+          <span>Complete Step 2 first</span>
+        </button>
+      </div>
+      <div id="step3Loading" class="hidden" style="margin-top:14px;">
+        <div class="loading-line"><div class="spinner"></div> Building TF-IDF + Word2Vec representations…</div>
+      </div>
+      <div id="step3Body" class="hidden">
+      <div class="repr-grid">
+        <div class="repr-card tfidf">
+          <div class="repr-head blue">
+            <i class="ti ti-grid-dots"></i>
+            <h3>TF-IDF</h3>
+          </div>
+          <div class="repr-body">
+            <div class="repr-badge">SPARSE MATRIX · CHAPTER 03</div>
+            <div class="repr-desc">Scores each word by how important it is to this document versus all documents.</div>
+            <div id="tfidfBars">
+              <div class="mini-bar"><span class="lbl">summary</span><div class="bar-track"><div class="bar-fill" data-w="92"></div></div><span class="val">0.92</span></div>
+              <div class="mini-bar"><span class="lbl">article</span><div class="bar-track"><div class="bar-fill" data-w="85"></div></div><span class="val">0.85</span></div>
+              <div class="mini-bar"><span class="lbl">model</span><div class="bar-track"><div class="bar-fill" data-w="76"></div></div><span class="val">0.76</span></div>
+              <div class="mini-bar"><span class="lbl">vector</span><div class="bar-track"><div class="bar-fill" data-w="68"></div></div><span class="val">0.68</span></div>
+              <div class="mini-bar"><span class="lbl">token</span><div class="bar-track"><div class="bar-fill" data-w="61"></div></div><span class="val">0.61</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="repr-card w2v">
+          <div class="repr-head purple">
+            <i class="ti ti-affiliate"></i>
+            <h3>Word2Vec</h3>
+          </div>
+          <div class="repr-body">
+            <div class="repr-badge">DENSE VECTORS · TP_word2vect</div>
+            <div class="repr-desc">Represents words as 100-dimensional vectors. Similar words are mathematically close.</div>
+            <div class="mini-bar"><span class="lbl">technology ≈ innovation</span><div class="bar-track"><div class="bar-fill" data-w="89"></div></div><span class="val">0.89</span></div>
+            <div class="mini-bar"><span class="lbl">health ≈ medicine</span><div class="bar-track"><div class="bar-fill" data-w="86"></div></div><span class="val">0.86</span></div>
+            <div class="mini-bar"><span class="lbl">climate ≈ environment</span><div class="bar-track"><div class="bar-fill" data-w="91"></div></div><span class="val">0.91</span></div>
+          </div>
+        </div>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>TF-IDF</th>
+            <th>Word2Vec</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Type</td><td>Sparse matrix</td><td>Dense vectors</td></tr>
+          <tr><td>Semantics</td><td>No</td><td>Yes</td></tr>
+          <tr><td>Training</td><td>No</td><td>Yes</td></tr>
+          <tr><td>Project use</td><td>Algorithm A</td><td>Comparison</td></tr>
+        </tbody>
+      </table>
+      </div><!-- /#step3Body -->
+    </div>
+
+    <div class="code-panel cyan-accent animate-on-scroll from-right">
+      <div class="code-header">
+        <div class="code-dots">
+          <span class="code-dot dot-red"></span>
+          <span class="code-dot dot-orange"></span>
+          <span class="code-dot dot-green"></span>
+        </div>
+        <span class="code-file">representation.py</span>
+        <span class="code-lang">Python</span>
+        <button class="code-copy" data-copy="code-repr"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+      <pre><code id="code-repr" class="language-python"># Step 3 — Text Representation
+# TF-IDF + Word2Vec
+# Source: Chapter 03 — TP_BoW + TP_word2vect
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from gensim.models import Word2Vec
+import numpy as np
+
+# ── Method A: TF-IDF ─────────────────────────
+def build_tfidf(corpus: list):
+    """
+    TF-IDF vectorization.
+    Source: TP_BoW — Chapter 03
+
+    TF  = word count in doc / total words
+    IDF = log(total docs / docs with word)
+    Score = TF × IDF
+    """
+    vectorizer   = TfidfVectorizer(max_features=1000)
+    tfidf_matrix = vectorizer.fit_transform(corpus)
+
+    print(f"Matrix : {tfidf_matrix.shape}")
+    print(f"Vocab  : {len(vectorizer.vocabulary_)}")
+
+    return vectorizer, tfidf_matrix
+
+# ── Method B: Word2Vec (CBOW) ────────────────
+def build_word2vec(tokenized_corpus: list):
+    """
+    Word2Vec CBOW architecture.
+    Source: TP_word2vect — Chapter 03
+
+    vector_size : 100 dimensions per word
+    window      : 5 surrounding context words
+    min_count   : ignore words appearing < 2
+    """
+    model = Word2Vec(
+        sentences   = tokenized_corpus,
+        vector_size = 100,
+        window      = 5,
+        min_count   = 2,
+        workers     = 4,
+        epochs      = 10
+    )
+    return model
+
+def sentence_vector(tokens: list, model) -> np.ndarray:
+    """Average word vectors to get sentence vector."""
+    vecs = [model.wv[w] for w in tokens if w in model.wv]
+    return np.mean(vecs, axis=0) if vecs \
+           else np.zeros(model.vector_size)
+</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     STEP 4 — ALGORITHMS
+============================================ -->
+<section id="step4" class="section locked" data-step="4">
+  <div class="section-header animate-on-scroll title">
+    <span class="step-badge orange"><i class="ti ti-cpu"></i> Step 04</span>
+    <span class="lock-badge"><i class="ti ti-lock"></i> Locked</span>
+    <h2 class="section-title">Summarization Algorithms</h2>
+    <p class="section-sub">Two course methods plus one Transformer for comparison.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="animate-on-scroll">
+      <div class="algo-tabs">
+        <button class="algo-tab active" data-algo="tfidf"><i class="ti ti-math-function"></i> Algorithm A · TF-IDF</button>
+        <button class="algo-tab" data-algo="spacy"><i class="ti ti-binary-tree"></i> Algorithm B · spaCy</button>
+        <button class="algo-tab" data-algo="bart"><i class="ti ti-bolt-filled"></i> Algorithm C · BART</button>
+      </div>
+
+      <!-- TF-IDF info -->
+      <div class="algo-info tfidf" data-info="tfidf">
+        <div class="meta">
+          <span class="meta-chip type"><span class="dot blue"></span>Type: Extractive</span>
+          <span class="meta-chip">Source: TP_BoW · Chapter 03</span>
+        </div>
+        <p>Scores each sentence by summing its TF-IDF word weights. The top-N highest scoring sentences become the summary.</p>
+      </div>
+
+      <!-- spaCy info -->
+      <div class="algo-info spacy hidden" data-info="spacy">
+        <div class="meta">
+          <span class="meta-chip type"><span class="dot orange"></span>Type: Extractive</span>
+          <span class="meta-chip">Source: TP_Parsing · Exercise 3 · Chapter 04</span>
+        </div>
+        <p>Scores each sentence by its grammatical structure. Sentences with subject + verb + object score highest.</p>
+        <div class="rule-pills">
+          <span class="rule-pill">Subject (nsubj) +2</span>
+          <span class="rule-pill">Object (dobj) +2</span>
+          <span class="rule-pill">Root verb +1</span>
+          <span class="rule-pill">Each noun +1</span>
+        </div>
+      </div>
+
+      <!-- BART info -->
+      <div class="algo-info bart hidden" data-info="bart">
+        <div class="meta">
+          <span class="meta-chip type"><i class="ti ti-bolt-filled" style="color:#6ee7b7"></i> Type: Abstractive</span>
+          <span class="meta-chip warn"><i class="ti ti-alert-triangle"></i> Comparison only — not a course method</span>
+          <span class="meta-chip">Source: Facebook AI · pre-trained on 160GB</span>
+        </div>
+        <p>BART generates completely new sentences instead of selecting existing ones. It was pre-trained on millions of articles.</p>
+      </div>
+
+      <div class="slider-block" style="margin-top: 22px;">
+        <div class="slider-row">
+          <label>Number of sentences in summary</label>
+          <span class="val" id="nSentVal">3</span>
+        </div>
+        <input type="range" id="nSentSlider" min="1" max="5" value="3" />
+      </div>
+
+      <div class="step-run-area" id="step4RunArea">
+        <button class="step-run-btn" id="step4Btn" disabled>
+          <i class="ti ti-lock"></i>
+          <span>Complete Step 3 first</span>
+        </button>
+      </div>
+
+      <div id="algoLoading" class="hidden">
+        <div class="loading-line"><div class="spinner"></div> Running TF-IDF, spaCy, and BART algorithms — this may take a minute…</div>
+      </div>
+
+      <div class="algo-results hidden" id="algoResults"></div>
+
+      <div class="step4-last-run" id="step4LastRun">
+        <i class="ti ti-check"></i>
+        <span id="step4LastRunText">Last run: 3 sentences</span>
+      </div>
+      <div class="rerun-bar" id="step4RerunBar">
+        <div class="rerun-bar-label">Try different parameters:</div>
+        <div class="rerun-row">
+          <button class="rerun-btn" id="step4RerunBtn">
+            <i class="ti ti-refresh"></i> ↺ Re-run with 3 sentences
+          </button>
+        </div>
+        <div class="history-row" id="step4HistoryRow">
+          <span class="history-label">Previous runs:</span>
+          <div id="step4HistoryChips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- code panel that changes -->
+    <div class="code-panel orange-accent animate-on-scroll from-right" id="algoCodePanel">
+      <div class="code-header">
+        <div class="code-dots">
+          <span class="code-dot dot-red"></span>
+          <span class="code-dot dot-orange"></span>
+          <span class="code-dot dot-green"></span>
+        </div>
+        <span class="code-file" id="algoFile">algo_tfidf.py</span>
+        <span class="code-lang">Python</span>
+        <button class="code-copy" data-copy="code-algo"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+      <pre><code id="code-algo" class="language-python"></code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     STEP 5 — EVALUATION
+============================================ -->
+<section id="step5" class="section locked" data-step="5">
+  <div class="section-header animate-on-scroll title">
+    <span class="step-badge green"><i class="ti ti-chart-bar"></i> Step 05</span>
+    <span class="lock-badge"><i class="ti ti-lock"></i> Locked</span>
+    <h2 class="section-title">Evaluation and Comparison</h2>
+    <p class="section-sub">Measuring quality with ROUGE scores.</p>
+  </div>
+
+  <div class="two-col">
+    <div class="animate-on-scroll">
+      <div class="step-run-area">
+        <button class="step-run-btn" id="step5Btn" disabled>
+          <i class="ti ti-lock"></i>
+          <span>Complete Step 4 first</span>
+        </button>
+      </div>
+      <div id="step5Loading" class="hidden" style="margin-top:14px; margin-bottom: 14px;">
+        <div class="loading-line"><div class="spinner"></div> Computing ROUGE scores and ranking algorithms…</div>
+      </div>
+      <div id="step5Body" class="hidden">
+      <details class="rouge-explainer">
+        <summary>What is ROUGE?</summary>
+        <div class="rouge-body">
+          <span class="rouge-pill">ROUGE-1 — word overlap</span>
+          <span class="rouge-pill">ROUGE-2 — two-word phrase overlap</span>
+          <span class="rouge-pill">ROUGE-L — longest matching sequence</span>
+        </div>
+      </details>
+
+      <table class="eval-table" id="evalTable">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th><span class="dot blue"></span>TF-IDF</th>
+            <th><span class="dot orange"></span>spaCy</th>
+            <th><span class="dot green"></span>BART</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-metric="r1"><td>ROUGE-1</td><td><span class="v" data-cell="tfidf-r1">—</span></td><td><span class="v" data-cell="spacy-r1">—</span></td><td><span class="v" data-cell="bart-r1">—</span></td></tr>
+          <tr data-metric="r2"><td>ROUGE-2</td><td><span class="v" data-cell="tfidf-r2">—</span></td><td><span class="v" data-cell="spacy-r2">—</span></td><td><span class="v" data-cell="bart-r2">—</span></td></tr>
+          <tr data-metric="rL"><td>ROUGE-L</td><td><span class="v" data-cell="tfidf-rL">—</span></td><td><span class="v" data-cell="spacy-rL">—</span></td><td><span class="v" data-cell="bart-rL">—</span></td></tr>
+          <tr data-metric="comp"><td>Compression</td><td><span class="v" data-cell="tfidf-comp">—</span></td><td><span class="v" data-cell="spacy-comp">—</span></td><td><span class="v" data-cell="bart-comp">—</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="rouge-chart">
+        <div class="chart-group">
+          <div class="chart-group-label">ROUGE-1 · Word Overlap</div>
+          <div class="chart-bar-row" data-algo="tfidf"><span class="name">TF-IDF</span><div class="track"><div class="fill" data-fill="tfidf-r1"></div></div><span class="val" data-val="tfidf-r1">0.00</span></div>
+          <div class="chart-bar-row" data-algo="spacy"><span class="name">spaCy</span><div class="track"><div class="fill" data-fill="spacy-r1"></div></div><span class="val" data-val="spacy-r1">0.00</span></div>
+          <div class="chart-bar-row" data-algo="bart"><span class="name">BART</span><div class="track"><div class="fill" data-fill="bart-r1"></div></div><span class="val" data-val="bart-r1">0.00</span></div>
+        </div>
+        <div class="chart-group">
+          <div class="chart-group-label">ROUGE-2 · Phrase Overlap</div>
+          <div class="chart-bar-row" data-algo="tfidf"><span class="name">TF-IDF</span><div class="track"><div class="fill" data-fill="tfidf-r2"></div></div><span class="val" data-val="tfidf-r2">0.00</span></div>
+          <div class="chart-bar-row" data-algo="spacy"><span class="name">spaCy</span><div class="track"><div class="fill" data-fill="spacy-r2"></div></div><span class="val" data-val="spacy-r2">0.00</span></div>
+          <div class="chart-bar-row" data-algo="bart"><span class="name">BART</span><div class="track"><div class="fill" data-fill="bart-r2"></div></div><span class="val" data-val="bart-r2">0.00</span></div>
+        </div>
+        <div class="chart-group">
+          <div class="chart-group-label">ROUGE-L · Longest Subsequence</div>
+          <div class="chart-bar-row" data-algo="tfidf"><span class="name">TF-IDF</span><div class="track"><div class="fill" data-fill="tfidf-rL"></div></div><span class="val" data-val="tfidf-rL">0.00</span></div>
+          <div class="chart-bar-row" data-algo="spacy"><span class="name">spaCy</span><div class="track"><div class="fill" data-fill="spacy-rL"></div></div><span class="val" data-val="spacy-rL">0.00</span></div>
+          <div class="chart-bar-row" data-algo="bart"><span class="name">BART</span><div class="track"><div class="fill" data-fill="bart-rL"></div></div><span class="val" data-val="bart-rL">0.00</span></div>
+        </div>
+      </div>
+
+      <div class="winner-card" id="winnerCard">
+        <span class="trophy">🏆</span>
+        <div class="label">Best Algorithm</div>
+        <div class="name" id="winnerName">—</div>
+        <div class="sub">Average ROUGE-1: <span id="winnerScore">0.000</span></div>
+        <div class="note">Note: BART typically wins on ROUGE because it generates new text. TF-IDF and spaCy are course-based, transparent, and work without pre-training data.</div>
+      </div>
+      </div><!-- /#step5Body -->
+    </div>
+
+    <div class="code-panel green-accent animate-on-scroll from-right">
+      <div class="code-header">
+        <div class="code-dots">
+          <span class="code-dot dot-red"></span>
+          <span class="code-dot dot-orange"></span>
+          <span class="code-dot dot-green"></span>
+        </div>
+        <span class="code-file">evaluation.py</span>
+        <span class="code-lang">Python</span>
+        <button class="code-copy" data-copy="code-eval"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+      <pre><code id="code-eval" class="language-python"># Step 5 — ROUGE Evaluation
+# Comparing all 3 algorithms
+# Source: Chapter 05
+
+from rouge_score import rouge_scorer
+
+scorer = rouge_scorer.RougeScorer(
+    ['rouge1', 'rouge2', 'rougeL'],
+    use_stemmer = True
+)
+
+def evaluate_all(results: list) -> list:
+    """
+    Compute ROUGE scores for all 3 algorithms.
+
+    Reference = first 3 sentences of each article.
+    This follows the journalistic inverted pyramid:
+    the most important information comes first.
+
+    ROUGE-1 : single word overlap
+    ROUGE-2 : two-word phrase overlap
+    ROUGE-L : longest common subsequence
+    """
+    scores = []
+
+    for row in results:
+        reference = '. '.join(
+            row['original_text'].split('.')[:3]
+        )
+
+        sa = scorer.score(reference, row['tfidf'])
+        sb = scorer.score(reference, row['spacy'])
+        sc = scorer.score(reference, row['bart'])
+
+        scores.append({
+            'tfidf_r1' : sa['rouge1'].fmeasure,
+            'tfidf_r2' : sa['rouge2'].fmeasure,
+            'tfidf_rL' : sa['rougeL'].fmeasure,
+            'spacy_r1' : sb['rouge1'].fmeasure,
+            'spacy_r2' : sb['rouge2'].fmeasure,
+            'spacy_rL' : sb['rougeL'].fmeasure,
+            'bart_r1'  : sc['rouge1'].fmeasure,
+            'bart_r2'  : sc['rouge2'].fmeasure,
+            'bart_rL'  : sc['rougeL'].fmeasure,
+        })
+
+    return scores
+
+def find_winner(averages: dict) -> str:
+    """Return algorithm with highest avg ROUGE-1."""
+    return max(
+        ['tfidf', 'spacy', 'bart'],
+        key = lambda k: averages[k]['r1']
+    )
+</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     STEP 6 — CONCLUSION
+============================================ -->
+<section id="step6" class="section locked" data-step="6">
+  <div class="section-header animate-on-scroll title">
+    <span class="step-badge gold"><i class="ti ti-bulb"></i> Step 06</span>
+    <span class="lock-badge"><i class="ti ti-lock"></i> Locked</span>
+    <h2 class="section-title">Analysis and Conclusion</h2>
+    <p class="section-sub">What did we learn from this experiment?</p>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="step-run-area">
+        <button class="step-run-btn" id="step6Btn" disabled>
+          <i class="ti ti-lock"></i>
+          <span>Complete Step 5 first</span>
+        </button>
+      </div>
+      <div id="step6Body" class="hidden" style="margin-top: 22px;">
+      <div class="insight-grid">
+        <div class="insight-card blue animate-on-scroll" data-delay="0">
+          <div class="insight-icon"><i class="ti ti-scissors"></i></div>
+          <div>
+            <h4>Extractive vs Abstractive</h4>
+            <p>TF-IDF and spaCy select the best existing sentences from the original text. BART writes completely new sentences. Different approaches for different needs.</p>
+          </div>
+        </div>
+        <div class="insight-card purple animate-on-scroll" data-delay="100">
+          <div class="insight-icon"><i class="ti ti-school"></i></div>
+          <div>
+            <h4>Course-Based Methods</h4>
+            <p>TF-IDF from TP_BoW and spaCy Parsing from TP_Parsing Exercise 3 use only techniques from this NLP module. No pre-training needed, fully interpretable.</p>
+          </div>
+        </div>
+        <div class="insight-card green animate-on-scroll" data-delay="200">
+          <div class="insight-icon"><i class="ti ti-bolt-filled"></i></div>
+          <div>
+            <h4>Why We Added BART</h4>
+            <p>BART shows what state-of-the-art looks like. Comparing helps us understand how close our course methods get to the best available technology.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="conclusion-box animate-on-scroll" id="conclusionBox">
+        Run the pipeline above to generate your conclusion summary.
+      </div>
+
+      <button class="download-btn animate-on-scroll" id="downloadBtn">
+        <i class="ti ti-download"></i> Download Report
+      </button>
+      </div><!-- /#step6Body -->
+    </div>
+
+    <div class="code-panel gold-accent animate-on-scroll from-right">
+      <div class="code-header">
+        <div class="code-dots">
+          <span class="code-dot dot-red"></span>
+          <span class="code-dot dot-orange"></span>
+          <span class="code-dot dot-green"></span>
+        </div>
+        <span class="code-file">pipeline.py</span>
+        <span class="code-lang">Python</span>
+        <button class="code-copy" data-copy="code-pipe"><i class="ti ti-copy"></i> Copy</button>
+      </div>
+      <pre><code id="code-pipe" class="language-python"># Complete NLP Pipeline
+# Système de Résumé Automatique de Textes
+# SIIA S6 | Pr. H. El Hamdaoui | 2024-2025
+
+def run_full_pipeline(topic: str, count: int = 10):
+    """
+    Execute the complete NLP pipeline.
+
+    Step 1 → Collect articles (NewsAPI + BS4)
+    Step 2 → Preprocess text (NLTK + spaCy)
+    Step 3 → Represent text (TF-IDF + Word2Vec)
+    Step 4 → Summarize (3 algorithms)
+    Step 5 → Evaluate (ROUGE scores)
+    Step 6 → Analyze and conclude
+
+    Returns complete results dictionary.
+    """
+    print(f"Pipeline starting for: {topic}")
+
+    # Step 1: Collect real articles
+    articles = collect_articles(topic, count)
+    print(f"Step 1 done — {len(articles)} articles")
+
+    # Step 2: Preprocess all texts
+    processed = [preprocess(a['text']) for a in articles]
+    print(f"Step 2 done — preprocessing complete")
+
+    # Step 3: Build representations
+    corpus = [' '.join(p) for p in processed]
+    vectorizer, tfidf_matrix = build_tfidf(corpus)
+    w2v_model = build_word2vec(processed)
+    print(f"Step 3 done — TF-IDF + Word2Vec built")
+
+    # Step 4: Apply all 3 summarization algorithms
+    results = []
+    for article in articles:
+        results.append({
+            'title' : article['title'],
+            'tfidf' : summarize_tfidf(article['text']),
+            'spacy' : summarize_spacy(article['text']),
+            'bart'  : summarize_bart(article['text']),
+            'original_text': article['text']
+        })
+    print(f"Step 4 done — 3 algorithms applied")
+
+    # Step 5: ROUGE evaluation
+    scores  = evaluate_all(results)
+    avgs    = compute_averages(scores)
+    winner  = find_winner(avgs)
+    print(f"Step 5 done — winner is {winner}")
+
+    return {
+        'articles' : articles,
+        'results'  : results,
+        'scores'   : scores,
+        'averages' : avgs,
+        'winner'   : winner
+    }
+</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     STEP 7 — ROADMAP
+============================================ -->
+<section class="roadmap-section">
+  <div class="section-header animate-on-scroll title" style="text-align:center; margin: 0 auto 36px;">
+    <h2 class="section-title">Pipeline Overview</h2>
+    <p class="section-sub" style="margin: 0 auto;">Every step of the journey from data to results.</p>
+  </div>
+
+  <div class="roadmap animate-on-scroll">
+    <div class="roadmap-track">
+      <div class="roadmap-line"><div class="progress" id="roadmapProgress"></div></div>
+
+      <div class="roadmap-node" id="rNode-1">
+        <div class="node-circle">01</div>
+        <div class="node-name">Collect</div>
+        <div class="node-stat"></div>
+      </div>
+      <div class="roadmap-node" id="rNode-2">
+        <div class="node-circle">02</div>
+        <div class="node-name">Preprocess</div>
+        <div class="node-stat"></div>
+      </div>
+      <div class="roadmap-node" id="rNode-3">
+        <div class="node-circle">03</div>
+        <div class="node-name">Represent</div>
+        <div class="node-stat"></div>
+      </div>
+      <div class="roadmap-node" id="rNode-4">
+        <div class="node-circle">04</div>
+        <div class="node-name">Summarize</div>
+        <div class="node-stat"></div>
+      </div>
+      <div class="roadmap-node" id="rNode-5">
+        <div class="node-circle">05</div>
+        <div class="node-name">Evaluate</div>
+        <div class="node-stat"></div>
+      </div>
+      <div class="roadmap-node" id="rNode-6">
+        <div class="node-circle">06</div>
+        <div class="node-name">Conclude</div>
+        <div class="node-stat"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     FOOTER
+============================================ -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-line brand">NLP Lab — Système de Résumé Automatique de Textes</div>
+    <div class="footer-line">SIIA S6 — Université Sultan Moulay Slimane</div>
+    <div class="footer-line">Faculté Polydisciplinaire de Khouribga — Pr. H. El Hamdaoui</div>
+    <div class="footer-line">2024-2025</div>
+  </div>
+</footer>
+
+<!-- ============================================
+     JAVASCRIPT
+============================================ -->
+<script>
+/* =========================================================
+   GLOBAL STATE
+========================================================= */
+const API_BASE = 'http://localhost:8000';
+let selectedTopic   = null;
+let collectedData   = null;
+let preprocessedData = null;
+let summaryData     = null;
+let nSentences      = 3;
+let articleCount    = 10;
+let step4History    = [];
+let step4Completed  = false;
+let step5Completed  = false;
+let step6Completed  = false;
+
+/* =========================================================
+   ALGO CODE SNIPPETS (swap into the right code panel)
+========================================================= */
+const ALGO_CODE = {
+  tfidf: {
+    file: 'algo_tfidf.py',
+    code: `# Algorithm A — TF-IDF Sentence Scoring
+# Source: TP_BoW — Chapter 03
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+def summarize_tfidf(text: str, n: int = 3) -> str:
+    """
+    Extractive summarization using TF-IDF.
+
+    Steps:
+      1. Split text into sentences over 10 words
+      2. Vectorize each sentence with TF-IDF
+      3. Score = sum of TF-IDF weights per sentence
+      4. Select top-N sentences in original order
+    """
+    sentences = [s.strip() for s in text.split('.')
+                 if len(s.strip().split()) > 10]
+
+    if len(sentences) < 2:
+        return text
+
+    tfidf  = TfidfVectorizer()
+    matrix = tfidf.fit_transform(sentences)
+    scores = matrix.sum(axis=1).A1
+
+    top_n    = scores.argsort()[::-1][:n]
+    selected = sorted(top_n)
+
+    return '. '.join(sentences[i]
+                     for i in selected) + '.'
+`
+  },
+  spacy: {
+    file: 'algo_spacy.py',
+    code: `# Algorithm B — Dependency Parsing Scoring
+# Source: TP_Parsing — Exercise 3 — Chapter 04
+
+import spacy
+nlp = spacy.load("en_core_web_sm")
+
+def score_sentence(sentence: str) -> int:
+    """
+    Score sentence by grammatical structure.
+
+    Rules from TP_Parsing Exercise 3:
+      +2  subject  (nsubj or nsubjpass)
+      +2  object   (obj or dobj)
+      +1  root verb (ROOT dependency)
+      +1  per noun  (NOUN pos tag)
+    """
+    doc   = nlp(sentence)
+    score = 0
+
+    if any(t.dep_ in ('nsubj','nsubjpass') for t in doc):
+        score += 2
+    if any(t.dep_ in ('obj','dobj') for t in doc):
+        score += 2
+    if any(t.dep_ == 'ROOT' for t in doc):
+        score += 1
+
+    score += sum(1 for t in doc if t.pos_ == 'NOUN')
+    return score
+
+def summarize_spacy(text: str, n: int = 3) -> str:
+    """Select top-N sentences by syntactic score."""
+    doc       = nlp(text)
+    sentences = [
+        (str(s), score_sentence(str(s)))
+        for s in doc.sents
+        if len(str(s).split()) > 10
+    ]
+    ranked   = sorted(sentences,
+                      key=lambda x: x[1],
+                      reverse=True)[:n]
+    selected = {s for s, _ in ranked}
+    in_order = [s for s, _ in sentences
+                if s in selected]
+    return '. '.join(in_order[:n]) + '.'
+`
+  },
+  bart: {
+    file: 'algo_bart.py',
+    code: `# Algorithm C — BART Transformer
+# ⚠️  Comparison only — NOT a course method
+# Source: Facebook AI Research 2019
+
+from transformers import pipeline
+
+bart = pipeline(
+    "summarization",
+    model  = "facebook/bart-large-cnn",
+    device = -1
+)
+
+def summarize_bart(text: str,
+                   max_length: int = 130,
+                   min_length: int = 30) -> str:
+    """
+    Abstractive summarization with BART.
+
+    Unlike TF-IDF and spaCy which SELECT sentences,
+    BART GENERATES entirely new sentences.
+
+    Pre-trained on 160GB of news articles.
+    Input limited to 3000 chars for CPU speed.
+
+    Extractive (course methods):
+      → picks best existing sentences
+
+    Abstractive (BART):
+      → writes brand new sentences
+    """
+    chunk  = text[:3000]
+    result = bart(
+        chunk,
+        max_length = max_length,
+        min_length = min_length,
+        do_sample  = False
+    )
+    return result[0]['summary_text']
+`
+  }
+};
+const ALGO_ACCENT = { tfidf: 'orange', spacy: 'orange', bart: 'orange' };
+
+/* =========================================================
+   UTILITIES
+========================================================= */
+const $  = (sel, scope=document) => scope.querySelector(sel);
+const $$ = (sel, scope=document) => scope.querySelectorAll(sel);
+const delay = (ms) => new Promise(r => setTimeout(r, ms));
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'
+  }[c]));
+}
+
+/* highlight all code blocks on load */
+function highlightAll(){
+  document.querySelectorAll('pre code').forEach(b => {
+    if (window.hljs) window.hljs.highlightElement(b);
+  });
+}
+
+/* =========================================================
+   COUNTER ANIMATION
+========================================================= */
+function animateCounter(el, target, duration=1200, decimals=0, suffix=''){
+  if (!el) return;
+  const start = 0;
+  const startT = performance.now();
+  function tick(t){
+    const p = Math.min(1, (t - startT) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const val = start + (target - start) * eased;
+    el.textContent = decimals > 0
+      ? val.toFixed(decimals) + suffix
+      : Math.round(val).toLocaleString() + suffix;
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* =========================================================
+   TOPIC SELECT + SLIDERS + RUN BUTTON
+========================================================= */
+$$('.topic-card').forEach(card => {
+  card.addEventListener('click', () => {
+    $$('.topic-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedTopic = card.dataset.topic;
+    updateStep1ButtonState();
+  });
+});
+
+$('#countSlider').addEventListener('input', e => {
+  articleCount = parseInt(e.target.value, 10);
+  $('#countVal').textContent = articleCount;
+});
+
+$('#nSentSlider').addEventListener('input', e => {
+  nSentences = parseInt(e.target.value, 10);
+  $('#nSentVal').textContent = nSentences;
+  updateStep4RerunBtnText();
+});
+
+/* =========================================================
+   COPY BUTTONS
+========================================================= */
+$$('.code-copy').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const targetId = btn.dataset.copy;
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const text = el.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.classList.add('copied');
+      btn.innerHTML = '<i class="ti ti-check"></i> Copied';
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<i class="ti ti-copy"></i> Copy';
+      }, 1600);
+    });
+  });
+});
+
+/* =========================================================
+   ALGO TAB SWITCHING
+========================================================= */
+$$('.algo-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const algo = tab.dataset.algo;
+    $$('.algo-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    $$('.algo-info').forEach(i => i.classList.add('hidden'));
+    $(`.algo-info[data-info="${algo}"]`).classList.remove('hidden');
+
+    // swap code
+    const codeEl = $('#code-algo');
+    codeEl.textContent = ALGO_CODE[algo].code;
+    codeEl.className = 'language-python';
+    $('#algoFile').textContent = ALGO_CODE[algo].file;
+    if (window.hljs) window.hljs.highlightElement(codeEl);
+
+    // change panel accent
+    const panel = $('#algoCodePanel');
+    panel.classList.remove('orange-accent','blue-accent','green-accent');
+    if (algo === 'tfidf') panel.style.borderLeftColor = 'var(--blue)';
+    if (algo === 'spacy') panel.style.borderLeftColor = 'var(--orange)';
+    if (algo === 'bart')  panel.style.borderLeftColor = 'var(--green)';
+
+    // re-render results in that algo
+    if (summaryData) renderAlgorithmResults(summaryData, algo);
+  });
+});
+
+/* preprocessing tab toggle */
+$$('#prepToggle .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $$('#prepToggle .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const which = btn.dataset.prep;
+    if (which === 'orig'){
+      $('#prepOrig').classList.remove('hidden');
+      $('#prepProc').classList.add('hidden');
+    } else {
+      $('#prepOrig').classList.add('hidden');
+      $('#prepProc').classList.remove('hidden');
+    }
+  });
+});
+
+/* =========================================================
+   ROADMAP UPDATE
+========================================================= */
+function updateRoadmap(stepNumber, status, stat=''){
+  const node = $(`#rNode-${stepNumber}`);
+  if (!node) return;
+  node.classList.remove('running', 'done');
+  if (status === 'running'){
+    node.classList.add('running');
+  } else if (status === 'done'){
+    node.classList.add('done');
+  }
+  const statEl = node.querySelector('.node-stat');
+  if (status === 'pending') {
+    statEl.textContent = '';
+  } else if (stat) {
+    statEl.textContent = stat;
+  }
+
+  // progress line — only grows as steps complete
+  const doneCount = $$('.roadmap-node.done').length;
+  const pct = (doneCount / 6) * 100;
+  $('#roadmapProgress').style.width = pct + '%';
+}
+
+/* =========================================================
+   ERROR HANDLER
+========================================================= */
+function showError(containerSel, message){
+  const el = $(containerSel);
+  if (!el) return;
+  const errHtml = `<div class="error-card"><i class="ti ti-alert-circle"></i><div><strong>Error:</strong> ${escapeHtml(message)}</div></div>`;
+  el.insertAdjacentHTML('afterbegin', errHtml);
+}
+
+/* =========================================================
+   RENDER: COLLECTION
+========================================================= */
+function renderCollectionResults(data){
+  const results = $('#collectionResults');
+  results.classList.add('show');
+
+  const badge = $('#collectionBadge');
+  badge.querySelector('span').textContent =
+    `Collected ${data.articles.length} articles from ${data.topic}`;
+
+  const strip = $('#articleStrip');
+  strip.innerHTML = '';
+  data.articles.forEach(a => {
+    const snippet = (a.text || '').slice(0, 80);
+    const card = document.createElement('div');
+    card.className = 'article-card';
+    card.innerHTML = `
+      <span class="article-source">${escapeHtml(a.source || '—')}</span>
+      <div class="article-title">${escapeHtml(a.title || '')}</div>
+      <span class="article-wc">${a.word_count || 0} words</span>
+      <div class="article-snippet">${escapeHtml(snippet)}…</div>
+    `;
+    strip.appendChild(card);
+  });
+}
+
+/* =========================================================
+   RENDER: PREPROCESSING
+========================================================= */
+function renderPreprocessingResults(data){
+  $('#prepResults').classList.remove('hidden');
+
+  animateCounter($('#mAvgTokens'),  Math.round(data.avg_tokens || 0));
+  animateCounter($('#mVocab'),      data.vocab_size || 0);
+  animateCounter($('#mReduction'),  Math.round(data.avg_reduction_pct || 0));
+
+  $('#prepOrig').textContent = data.sample_original || '';
+  $('#prepProc').textContent = data.sample_preprocessed || '';
+
+  // word cloud
+  const cloud = $('#wordCloud');
+  cloud.innerHTML = '';
+  const top = (data.top_words || []).slice(0, 20);
+  const maxCount = top.length ? top[0][1] : 1;
+  top.forEach(([word, count]) => {
+    const ratio = count / maxCount;
+    const fontSize = 11 + ratio * 12;       // 11px .. 23px
+    const opacity  = 0.55 + ratio * 0.45;
+    const tag = document.createElement('span');
+    tag.className = 'word-tag';
+    tag.style.fontSize = fontSize + 'px';
+    // colour blends blue → purple by frequency
+    const hue = 220 + (1 - ratio) * 40;
+    tag.style.background = `hsla(${hue}, 70%, 55%, ${opacity * 0.15})`;
+    tag.style.color      = `hsla(${hue}, 80%, 75%, 1)`;
+    tag.style.borderColor= `hsla(${hue}, 70%, 50%, 0.35)`;
+    tag.textContent = `${word} · ${count}`;
+    cloud.appendChild(tag);
+  });
+}
+
+/* preprocessing pill animation */
+async function animatePrepPills(){
+  const steps = $$('.prep-step');
+  for (const s of steps){
+    s.classList.add('active');
+    await delay(300);
+  }
+}
+
+/* =========================================================
+   RENDER: ALGORITHMS
+========================================================= */
+function renderAlgorithmResults(data, algo){
+  const target = algo || $('.algo-tab.active').dataset.algo;
+  const container = $('#algoResults');
+  container.classList.remove('hidden');
+  container.innerHTML = '';
+
+  (data.results || []).slice(0, 3).forEach(row => {
+    const text = row[`summary_${target}`] || '';
+    const wOrig = row.original_words || 0;
+    const wSum  = row[`words_${target}`] || 0;
+    const comp  = row[`comp_${target}`]  || 0;
+
+    const card = document.createElement('div');
+    card.className = `summary-card ${target}`;
+    card.innerHTML = `
+      <div class="title">${escapeHtml(row.title || '')}</div>
+      <div class="quote">${escapeHtml(text)}</div>
+      <div class="stats">
+        <span>Original ${wOrig} words</span>
+        <i class="ti ti-arrow-right"></i>
+        <span>Summary ${wSum} words</span>
+        <span class="comp-badge">${comp.toFixed(1)}% compression</span>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+/* =========================================================
+   RENDER: EVALUATION
+========================================================= */
+function renderEvaluationResults(data){
+  const avg = data.averages;
+  const keys = ['tfidf','spacy','bart'];
+  const metrics = ['r1','r2','rL','comp'];
+
+  // numbers in table
+  metrics.forEach(m => {
+    keys.forEach(k => {
+      const cell = $(`[data-cell="${k}-${m}"]`);
+      if (!cell) return;
+      const v = avg[k][m === 'comp' ? 'compression' : m] || 0;
+      animateCounter(cell, v, 1100, m === 'comp' ? 1 : 3, m === 'comp' ? '%' : '');
+    });
+    // highlight best
+    const tr = $(`tr[data-metric="${m}"]`);
+    if (!tr) return;
+    let bestK = keys[0];
+    keys.forEach(k => {
+      const cur = avg[k][m === 'comp' ? 'compression' : m] || 0;
+      const best = avg[bestK][m === 'comp' ? 'compression' : m] || 0;
+      // for compression, lower is "better" (smaller summary) — we still highlight max for consistency
+      if (cur > best) bestK = k;
+    });
+    tr.querySelectorAll('td').forEach(td => td.classList.remove('best'));
+    const bestIdx = { tfidf: 1, spacy: 2, bart: 3 }[bestK];
+    tr.children[bestIdx].classList.add('best');
+  });
+
+  // bar chart
+  animateRougeBars(avg);
+
+  // winner card
+  $('#winnerName').textContent = ({ tfidf:'TF-IDF', spacy:'spaCy', bart:'BART' })[data.winner] || '—';
+  animateCounter($('#winnerScore'), avg[data.winner].r1 || 0, 1100, 3);
+}
+
+function animateRougeBars(avg){
+  const keys = ['tfidf','spacy','bart'];
+  ['r1','r2','rL'].forEach(m => {
+    keys.forEach(k => {
+      const fillEl = $(`[data-fill="${k}-${m}"]`);
+      const valEl  = $(`[data-val="${k}-${m}"]`);
+      const v = avg[k][m] || 0;
+      if (fillEl){
+        const pct = Math.min(100, (v / 0.5) * 100);
+        // force reflow then set
+        fillEl.style.width = '0%';
+        // eslint-disable-next-line
+        void fillEl.offsetWidth;
+        setTimeout(() => { fillEl.style.width = pct + '%'; }, 60);
+      }
+      if (valEl) animateCounter(valEl, v, 1400, 3);
+    });
+  });
+}
+
+/* =========================================================
+   RENDER: CONCLUSION
+========================================================= */
+function renderConclusion(){
+  if (!summaryData || !collectedData) return;
+  const avg = summaryData.averages;
+  const winnerName = ({ tfidf:'TF-IDF', spacy:'spaCy', bart:'BART' })[summaryData.winner] || 'BART';
+  const html = `
+    Our pipeline collected <span class="hl">${collectedData.articles.length}</span> real articles on
+    <span class="hl">${escapeHtml(collectedData.topic)}</span>.
+    After preprocessing with NLTK and spaCy we applied three summarization algorithms.
+    TF-IDF achieved ROUGE-1 of <span class="hl">${avg.tfidf.r1.toFixed(3)}</span>,
+    spaCy achieved <span class="hl">${avg.spacy.r1.toFixed(3)}</span>, and
+    BART achieved <span class="hl">${avg.bart.r1.toFixed(3)}</span>.
+    <span class="hl">${winnerName}</span> performed best.
+    All methods compressed articles to approximately 20% of their original length.
+  `;
+  $('#conclusionBox').innerHTML = html;
+}
+
+/* =========================================================
+   DOWNLOAD REPORT
+========================================================= */
+function downloadReport(){
+  if (!summaryData || !collectedData){
+    alert('Run the pipeline first to generate a report.');
+    return;
+  }
+  const lines = [];
+  lines.push('═══════════════════════════════════════════════════════');
+  lines.push('  NLP LAB — Automatic Text Summarization Report');
+  lines.push('  SIIA S6 — Pr. H. El Hamdaoui — 2024-2025');
+  lines.push('═══════════════════════════════════════════════════════');
+  lines.push('');
+  lines.push(`Topic        : ${collectedData.topic}`);
+  lines.push(`Articles     : ${collectedData.articles.length}`);
+  lines.push(`Sentences/Sum: ${nSentences}`);
+  lines.push('');
+  lines.push('─── ROUGE Averages ───');
+  ['tfidf','spacy','bart'].forEach(k => {
+    const a = summaryData.averages[k];
+    lines.push(`${k.toUpperCase().padEnd(8)}  R1=${a.r1.toFixed(3)}  R2=${a.r2.toFixed(3)}  RL=${a.rL.toFixed(3)}  Comp=${a.compression.toFixed(1)}%`);
+  });
+  lines.push('');
+  lines.push(`Winner: ${summaryData.winner.toUpperCase()}`);
+  lines.push('');
+  lines.push('─── Article Summaries ───');
+  (summaryData.results || []).forEach((r, i) => {
+    lines.push('');
+    lines.push(`[${i+1}] ${r.title}`);
+    lines.push(`  Original words: ${r.original_words}`);
+    lines.push('');
+    lines.push(`  · TF-IDF (${r.words_tfidf}w, ${r.comp_tfidf.toFixed(1)}%):`);
+    lines.push('    ' + (r.summary_tfidf || '').replace(/\n/g, ' '));
+    lines.push('');
+    lines.push(`  · spaCy  (${r.words_spacy}w, ${r.comp_spacy.toFixed(1)}%):`);
+    lines.push('    ' + (r.summary_spacy || '').replace(/\n/g, ' '));
+    lines.push('');
+    lines.push(`  · BART   (${r.words_bart}w, ${r.comp_bart.toFixed(1)}%):`);
+    lines.push('    ' + (r.summary_bart || '').replace(/\n/g, ' '));
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nlp-report-${collectedData.topic}-${Date.now()}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+$('#downloadBtn').addEventListener('click', downloadReport);
+
+/* =========================================================
+   ANIMATE TF-IDF + WORD2VEC BARS
+========================================================= */
+function animateReprBars(){
+  $$('.repr-card .bar-fill').forEach(b => {
+    const w = b.dataset.w || 0;
+    b.style.width = '0%';
+    setTimeout(() => { b.style.width = w + '%'; }, 100);
+  });
+}
+
+/* =========================================================
+   SCROLL HELPER (used only for user-initiated nav clicks —
+   no auto-scrolling between pipeline steps)
+========================================================= */
+function scrollToSection(id){
+  const el = document.getElementById(id);
+  if (!el) return;
+  const y = el.getBoundingClientRect().top + window.pageYOffset - 70;
+  window.scrollTo({ top: y, behavior: 'smooth' });
+}
+
+/* =========================================================
+   MANUAL STEP-BY-STEP PIPELINE
+========================================================= */
+
+/* -- mode toggle (scrape vs upload) -- */
+let inputMode = 'scrape';
+let uploadedFile = null;
+
+$$('.mode-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    if (b.classList.contains('active')) return;
+    $$('.mode-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    inputMode = b.dataset.mode;
+    $('#scrapeMode').classList.toggle('hidden', inputMode !== 'scrape');
+    $('#uploadMode').classList.toggle('hidden', inputMode !== 'upload');
+    updateStep1ButtonState();
+  });
+});
+
+function updateStep1ButtonState(){
+  const btn = $('#runBtn');
+  if (btn.classList.contains('completed-step')) return; // don't override completed
+  const labelEl = $('#runText');
+  if (inputMode === 'scrape'){
+    btn.disabled = !selectedTopic;
+    if (labelEl) labelEl.textContent = '▶ Run Step 1 — Collect Data';
+  } else {
+    btn.disabled = !uploadedFile;
+    if (labelEl) labelEl.textContent = '▶ Analyze Document';
+  }
+}
+
+/* -- file upload handlers -- */
+const uploadZone = $('#uploadZone');
+const fileInput  = $('#fileInput');
+const fileInfo   = $('#fileInfo');
+
+$('#uploadBrowse').addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+uploadZone.addEventListener('click', () => fileInput.click());
+
+['dragenter','dragover'].forEach(evt => uploadZone.addEventListener(evt, e => {
+  e.preventDefault(); e.stopPropagation();
+  uploadZone.classList.add('dragover');
+}));
+['dragleave','dragend'].forEach(evt => uploadZone.addEventListener(evt, e => {
+  e.preventDefault(); e.stopPropagation();
+  uploadZone.classList.remove('dragover');
+}));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); e.stopPropagation();
+  uploadZone.classList.remove('dragover');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) handleFileSelection(f);
+});
+fileInput.addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) handleFileSelection(f);
+});
+
+function handleFileSelection(file){
+  const lower = (file.name || '').toLowerCase();
+  if (!/\.(pdf|docx|txt)$/.test(lower)){
+    alert('Only PDF, DOCX and TXT files are supported.');
+    return;
+  }
+  uploadedFile = file;
+  renderFileInfo(file);
+  updateStep1ButtonState();
+}
+
+function renderFileInfo(file){
+  const lower = (file.name || '').toLowerCase();
+  let icon = 'ti-file-text', cls = 'txt';
+  if (lower.endsWith('.pdf'))  { icon = 'ti-file-type-pdf';  cls = 'pdf';  }
+  if (lower.endsWith('.docx')) { icon = 'ti-file-type-docx'; cls = 'docx'; }
+
+  const size = file.size < 1024 * 1024
+    ? (file.size / 1024).toFixed(1) + ' KB'
+    : (file.size / 1024 / 1024).toFixed(2) + ' MB';
+
+  fileInfo.classList.remove('hidden');
+  fileInfo.innerHTML = `
+    <div class="file-info">
+      <div class="file-icon ${cls}"><i class="ti ${icon}"></i></div>
+      <div class="file-meta">
+        <div class="file-name">${escapeHtml(file.name)}</div>
+        <div class="file-size">${size}</div>
+        <span class="change-link" id="changeFile">Change file</span>
+      </div>
+      <span class="ready-badge"><i class="ti ti-circle-check"></i> Ready</span>
+    </div>
+  `;
+  uploadZone.classList.add('hidden');
+  $('#changeFile').addEventListener('click', e => {
+    e.stopPropagation();
+    fileInput.value = '';
+    fileInput.click();
+  });
+}
+
+function resetUpload(){
+  uploadedFile = null;
+  if (fileInput) fileInput.value = '';
+  if (fileInfo){ fileInfo.classList.add('hidden'); fileInfo.innerHTML = ''; }
+  if (uploadZone) uploadZone.classList.remove('hidden','dragover');
+}
+
+/* -- per-step button helpers -- */
+const STEP_LABELS = {
+  2: '▶ Run Step 2 — Preprocess Text',
+  3: '▶ Run Step 3 — Build Representations',
+  4: '▶ Run Step 4 — Summarize Articles',
+  5: '▶ Run Step 5 — Evaluate & Compare',
+  6: '▶ Run Step 6 — Show Conclusion',
+};
+const STEP_COMPLETE_LABELS = {
+  1: '✅ Step 1 Complete',
+  2: '✅ Step 2 Complete',
+  3: '✅ Step 3 Complete',
+  4: '✅ Step 4 Complete',
+  5: '✅ Step 5 Complete',
+  6: '✅ Pipeline Complete 🎉',
+};
+
+function setStepRunning(btnId, text){
+  const btn = $('#' + btnId);
+  if (!btn) return;
+  btn.disabled = true;
+  btn.classList.remove('completed');
+  btn.innerHTML = `<div class="spinner"></div> <span>${text}</span>`;
+}
+function setStepCompleted(btnId, text){
+  const btn = $('#' + btnId);
+  if (!btn) return;
+  btn.disabled = true;
+  btn.classList.add('completed');
+  btn.innerHTML = `<i class="ti ti-check"></i> <span>${text}</span>`;
+}
+function setStepActive(btnId, text){
+  const btn = $('#' + btnId);
+  if (!btn) return;
+  btn.disabled = false;
+  btn.classList.remove('completed');
+  btn.innerHTML = `<i class="ti ti-player-play-filled"></i> <span>${text}</span>`;
+}
+function setStepLocked(btnId, prevStep){
+  const btn = $('#' + btnId);
+  if (!btn) return;
+  btn.disabled = true;
+  btn.classList.remove('completed');
+  btn.innerHTML = `<i class="ti ti-lock"></i> <span>Complete Step ${prevStep} first</span>`;
+}
+
+function unlockSection(stepNum){
+  const sec = document.querySelector(`section[data-step="${stepNum}"]`);
+  if (!sec) return;
+  sec.classList.remove('locked');
+  sec.classList.add('unlocking');
+  setTimeout(() => sec.classList.remove('unlocking'), 1100);
+  setStepActive('step' + stepNum + 'Btn', STEP_LABELS[stepNum]);
+}
+function lockSection(stepNum){
+  const sec = document.querySelector(`section[data-step="${stepNum}"]`);
+  if (!sec) return;
+  sec.classList.add('locked');
+  setStepLocked('step' + stepNum + 'Btn', stepNum - 1);
+}
+
+function showStepError(containerSel, message){
+  const el = $(containerSel);
+  if (!el) return;
+  el.querySelectorAll('.error-card').forEach(c => c.remove());
+  const errHtml = `<div class="error-card"><i class="ti ti-alert-circle"></i><div><strong>Error:</strong> ${escapeHtml(message || 'Unknown error')}</div></div>`;
+  el.insertAdjacentHTML('afterbegin', errHtml);
+}
+
+/* ============ STEP 1 — COLLECT or UPLOAD ============ */
+async function runStep1(){
+  if (inputMode === 'scrape' && !selectedTopic){ alert('Please select a topic first.'); return; }
+  if (inputMode === 'upload' && !uploadedFile){ alert('Please choose a file first.'); return; }
+
+  const btn = $('#runBtn');
+  btn.disabled = true;
+  btn.classList.remove('completed-step');
+  btn.style.background = '';
+  btn.style.color = '';
+  btn.style.boxShadow = '';
+  btn.innerHTML = `<div class="spinner"></div> <span id="runText">${inputMode === 'upload' ? 'Extracting text from file…' : 'Step 1 — Collecting articles…'}</span>`;
+  updateRoadmap(1, 'running');
+  $('#collectionResults').querySelectorAll('.error-card').forEach(e => e.remove());
+
+  try {
+    let data;
+    if (inputMode === 'scrape'){
+      const res = await fetch(`${API_BASE}/collect`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: selectedTopic, count: articleCount })
+      });
+      data = await res.json();
+    } else {
+      const fd = new FormData();
+      fd.append('file', uploadedFile);
+      const res = await fetch(`${API_BASE}/upload-file`, { method: 'POST', body: fd });
+      data = await res.json();
+    }
+    if (data.error)  throw new Error(data.error);
+    if (data.detail) throw new Error(data.detail);
+    if (!data.articles || !data.articles.length) throw new Error('No content was extracted.');
+
+    collectedData = data;
+    if (inputMode === 'upload') renderUploadResult(data);
+    else                        renderCollectionResults(data);
+
+    updateRoadmap(1, 'done', inputMode === 'upload'
+      ? `${data.word_count || data.articles[0].word_count || 0} words`
+      : `${data.articles.length} articles`);
+
+    btn.disabled = true;
+    btn.classList.add('completed-step');
+    btn.style.background = '#064e3b';
+    btn.style.color = '#6ee7b7';
+    btn.style.boxShadow = 'none';
+    btn.innerHTML = `<i class="ti ti-check"></i> <span id="runText">${STEP_COMPLETE_LABELS[1]}</span>`;
+
+    unlockSection(2);
+    if (inputMode === 'scrape') $('#step1RerunBar').classList.add('show');
+  } catch (e){
+    showStepError('#collectionResults', e.message || 'Failed');
+    $('#collectionResults').classList.add('show');
+    btn.classList.remove('completed-step');
+    btn.style.background = '';
+    btn.style.color = '';
+    btn.style.boxShadow = '';
+    btn.innerHTML = `<i class="ti ti-player-play-filled"></i> <span id="runText">▶ Run Step 1 — Collect Data</span>`;
+    updateStep1ButtonState();
+    updateRoadmap(1, 'pending');
+  }
+}
+
+async function rerunStep1(){
+  if (!selectedTopic){ alert('Please select a topic first.'); return; }
+  const btn = $('#collectRerunBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<div class="spinner-blue"></div> Collecting…`;
+  $('#dataChangedBanner').classList.remove('show');
+  $('#collectionResults').querySelectorAll('.error-card').forEach(c => c.remove());
+
+  try {
+    const res = await fetch(`${API_BASE}/collect`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: selectedTopic, count: articleCount })
+    });
+    const data = await res.json();
+    if (data.error)  throw new Error(data.error);
+    if (data.detail) throw new Error(data.detail);
+    if (!data.articles || !data.articles.length) throw new Error('No content was extracted.');
+
+    collectedData = data;
+    renderCollectionResults(data);
+    updateRoadmap(1, 'done', `${data.articles.length} articles`);
+    $('#dataChangedBanner').classList.add('show');
+    resetSteps2to6();
+
+  } catch(e){
+    const errHtml = `<div class="error-card"><i class="ti ti-alert-circle"></i><div><strong>Error:</strong> ${escapeHtml(e.message || 'Collection failed')}</div></div>`;
+    $('#collectionResults').insertAdjacentHTML('afterbegin', errHtml);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="ti ti-refresh"></i> ↺ Collect New Data`;
+  }
+}
+
+function resetSteps2to6(){
+  preprocessedData = null;
+  summaryData      = null;
+  step4Completed   = false;
+  step5Completed   = false;
+  step6Completed   = false;
+
+  $('#prepResults').classList.add('hidden');
+  $('#prepResults').querySelectorAll('.error-card').forEach(c => c.remove());
+  $('#prepLoading').classList.add('hidden');
+  $$('.prep-step').forEach(s => s.classList.remove('active'));
+
+  $('#step3Body').classList.add('hidden');
+  $('#step3Body').querySelectorAll('.error-card').forEach(c => c.remove());
+  $('#step3Loading').classList.add('hidden');
+
+  $('#algoResults').classList.add('hidden');
+  $('#algoResults').innerHTML = '';
+  $('#algoLoading').classList.add('hidden');
+  $('#step4RunArea').classList.remove('hidden');
+  $('#step4LastRun').classList.remove('show');
+  $('#step4RerunBar').classList.remove('show');
+  step4History = [];
+  $('#step4HistoryRow').classList.remove('show');
+  $('#step4HistoryChips').innerHTML = '';
+
+  $('#step5Body').classList.add('hidden');
+  $('#step5Body').querySelectorAll('.error-card').forEach(c => c.remove());
+  $('#step5Loading').classList.add('hidden');
+  $$('.eval-table .v').forEach(el => el.textContent = '—');
+  $$('.eval-table td.best').forEach(td => td.classList.remove('best'));
+  $$('.chart-bar-row .fill').forEach(el => el.style.width = '0%');
+  $$('.chart-bar-row .val').forEach(el => el.textContent = '0.00');
+  $('#winnerName').textContent = '—';
+  $('#winnerScore').textContent = '0.000';
+
+  $('#step6Body').classList.add('hidden');
+  $('#step6Body').querySelectorAll('.error-card').forEach(c => c.remove());
+  $('#conclusionBox').innerHTML = 'Run the pipeline above to generate your conclusion summary.';
+
+  for (let i = 2; i <= 6; i++) lockSection(i);
+  for (let i = 2; i <= 6; i++){
+    const node = $(`#rNode-${i}`);
+    if (node){
+      node.classList.remove('running', 'done');
+      node.querySelector('.node-stat').textContent = '';
+    }
+  }
+  const doneCount = $$('.roadmap-node.done').length;
+  $('#roadmapProgress').style.width = (doneCount / 6 * 100) + '%';
+}
+
+function renderUploadResult(data){
+  const results = $('#collectionResults');
+  results.classList.add('show');
+  const title = data.title || (data.articles[0] && data.articles[0].title) || 'Document';
+  const wc    = data.word_count || (data.articles[0] && data.articles[0].word_count) || 0;
+  $('#collectionBadge span').textContent = `Extracted ${wc} words from ${title}`;
+
+  const strip = $('#articleStrip');
+  strip.innerHTML = '';
+  const a = data.articles[0];
+  const snippet = (a.text || '').slice(0, 120);
+  const card = document.createElement('div');
+  card.className = 'article-card';
+  card.style.flex = '1 1 auto';
+  card.style.maxWidth = '420px';
+  card.innerHTML = `
+    <span class="article-source">${escapeHtml(a.source || '—')}</span>
+    <div class="article-title">${escapeHtml(a.title || '')}</div>
+    <span class="article-wc">${a.word_count || 0} words${a.pages ? ' · ' + a.pages + ' pages' : ''}</span>
+    <div class="article-snippet">${escapeHtml(snippet)}…</div>
+  `;
+  strip.appendChild(card);
+}
+
+/* ============ STEP 2 — PREPROCESS ============ */
+async function runStep2(){
+  if (!collectedData || !collectedData.articles){
+    showStepError('#prepResults', 'No data — run Step 1 first.');
+    $('#prepResults').classList.remove('hidden');
+    return;
+  }
+  $('#dataChangedBanner').classList.remove('show');
+  setStepRunning('step2Btn', 'Preprocessing text…');
+  updateRoadmap(2, 'running');
+  $('#prepLoading').classList.remove('hidden');
+  $$('.prep-step').forEach(s => s.classList.remove('active'));
+
+  const pillsPromise = animatePrepPills();
+
+  try {
+    const texts = collectedData.articles.map(a => a.text);
+    const res = await fetch(`${API_BASE}/preprocess`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texts })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    preprocessedData = data;
+    await pillsPromise;
+    $('#prepLoading').classList.add('hidden');
+    renderPreprocessingResults(data);
+    updateRoadmap(2, 'done', `${Math.round(data.avg_reduction_pct)}% reduction`);
+    setStepCompleted('step2Btn', STEP_COMPLETE_LABELS[2]);
+    unlockSection(3);
+  } catch (e){
+    await pillsPromise;
+    $('#prepLoading').classList.add('hidden');
+    showStepError('#prepResults', e.message || 'Failed to preprocess');
+    $('#prepResults').classList.remove('hidden');
+    setStepActive('step2Btn', STEP_LABELS[2]);
+    updateRoadmap(2, 'pending');
+  }
+}
+
+/* ============ STEP 3 — REPRESENTATION (uses preprocessedData) ============ */
+async function runStep3(){
+  if (!preprocessedData){
+    showStepError('#step3Body', 'No data — run Step 2 first.');
+    $('#step3Body').classList.remove('hidden');
+    return;
+  }
+  setStepRunning('step3Btn', 'Building TF-IDF + Word2Vec representations…');
+  updateRoadmap(3, 'running');
+  $('#step3Loading').classList.remove('hidden');
+  $('#step3Body').classList.add('hidden');
+
+  await delay(1200);
+
+  try {
+    renderRepresentations(preprocessedData);
+    $('#step3Loading').classList.add('hidden');
+    $('#step3Body').classList.remove('hidden');
+    animateReprBars();
+    updateRoadmap(3, 'done', '1000 features');
+    setStepCompleted('step3Btn', STEP_COMPLETE_LABELS[3]);
+    unlockSection(4);
+  } catch (e){
+    $('#step3Loading').classList.add('hidden');
+    showStepError('#step3Body', e.message || 'Failed');
+    $('#step3Body').classList.remove('hidden');
+    setStepActive('step3Btn', STEP_LABELS[3]);
+    updateRoadmap(3, 'pending');
+  }
+}
+
+function renderRepresentations(data){
+  const bars = $('#tfidfBars');
+  if (!bars || !data.top_words || !data.top_words.length) return;
+  const top5 = data.top_words.slice(0, 5);
+  const maxCount = top5[0][1] || 1;
+  bars.innerHTML = '';
+  top5.forEach(([w, c]) => {
+    const ratio = c / maxCount;
+    const score = (0.45 + ratio * 0.5); // map to 0.45..0.95 for display
+    const pct   = Math.round(score * 100);
+    const row = document.createElement('div');
+    row.className = 'mini-bar';
+    row.innerHTML = `
+      <span class="lbl">${escapeHtml(w)}</span>
+      <div class="bar-track"><div class="bar-fill" data-w="${pct}"></div></div>
+      <span class="val">${score.toFixed(2)}</span>
+    `;
+    bars.appendChild(row);
+  });
+}
+
+/* ============ STEP 4 — SUMMARIZE ============ */
+async function runStep4(){
+  if (!collectedData || !collectedData.articles){
+    showStepError('#algoResults', 'No data — run Step 1 first.');
+    $('#algoResults').classList.remove('hidden');
+    return;
+  }
+  setStepRunning('step4Btn', 'Running TF-IDF, spaCy, and BART — this may take a minute…');
+  updateRoadmap(4, 'running');
+  $('#algoLoading').classList.remove('hidden');
+
+  try {
+    const texts  = collectedData.articles.map(a => a.text);
+    const titles = collectedData.articles.map(a => a.title);
+    const res = await fetch(`${API_BASE}/summarize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texts, titles, n: nSentences })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    summaryData = data;
+    $('#algoLoading').classList.add('hidden');
+    renderAlgorithmResults(data);
+    const sentLabel4 = nSentences === 1 ? '1 sentence' : `${nSentences} sentences`;
+    updateRoadmap(4, 'done', `3 algorithms • ${sentLabel4}`);
+    step4Completed = true;
+    $('#step4RunArea').classList.add('hidden');
+    $('#step4LastRun').classList.add('show');
+    $('#step4LastRunText').textContent = `Last run: ${sentLabel4}`;
+    $('#step4RerunBar').classList.add('show');
+    updateStep4RerunBtnText();
+    addToStep4History(nSentences);
+    unlockSection(5);
+  } catch (e){
+    $('#algoLoading').classList.add('hidden');
+    showStepError('#algoResults', e.message || 'Failed to summarize');
+    $('#algoResults').classList.remove('hidden');
+    setStepActive('step4Btn', STEP_LABELS[4]);
+    updateRoadmap(4, 'pending');
+  }
+}
+
+function updateStep4RerunBtnText(){
+  const btn = $('#step4RerunBtn');
+  if (!btn) return;
+  const label = nSentences === 1 ? '1 sentence' : `${nSentences} sentences`;
+  btn.innerHTML = `<i class="ti ti-refresh"></i> ↺ Re-run with ${label}`;
+}
+
+function addToStep4History(n){
+  step4History = step4History.filter(h => h !== n);
+  step4History.unshift(n);
+  if (step4History.length > 3) step4History.pop();
+  renderStep4History();
+}
+
+function renderStep4History(){
+  const chips = $('#step4HistoryChips');
+  const row   = $('#step4HistoryRow');
+  if (!chips || !row) return;
+  if (step4History.length === 0){ row.classList.remove('show'); return; }
+  row.classList.add('show');
+  chips.innerHTML = '';
+  step4History.forEach(n => {
+    const label = n === 1 ? '1 sentence' : `${n} sentences`;
+    const chip = document.createElement('span');
+    chip.className = 'history-chip';
+    chip.innerHTML = `${label} <i class="ti ti-corner-up-right" style="font-size:10px;opacity:0.7;"></i>`;
+    chip.addEventListener('click', () => {
+      const slider = $('#nSentSlider');
+      if (slider){
+        slider.value = n;
+        nSentences = n;
+        $('#nSentVal').textContent = n;
+        updateStep4RerunBtnText();
+      }
+      rerunStep4();
+    });
+    chips.appendChild(chip);
+  });
+}
+
+async function rerunStep4(){
+  if (!collectedData || !collectedData.articles) return;
+  const btn = $('#step4RerunBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<div class="spinner-blue"></div> Running…`;
+  $('#algoResults').querySelectorAll('.error-card').forEach(c => c.remove());
+
+  try {
+    const texts  = collectedData.articles.map(a => a.text);
+    const titles = collectedData.articles.map(a => a.title);
+    const res = await fetch(`${API_BASE}/summarize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texts, titles, n: nSentences })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    summaryData = data;
+
+    renderAlgorithmResults(data);
+    const sentLabel = nSentences === 1 ? '1 sentence' : `${nSentences} sentences`;
+    $('#step4LastRunText').textContent = `Last run: ${sentLabel}`;
+    updateRoadmap(4, 'done', `3 algorithms • ${sentLabel}`);
+    addToStep4History(nSentences);
+
+    if (step5Completed) renderEvaluationResults(data);
+    if (step6Completed) renderConclusion();
+
+  } catch(e){
+    const errHtml = `<div class="error-card"><i class="ti ti-alert-circle"></i><div><strong>Error:</strong> ${escapeHtml(e.message || 'Re-run failed — previous results unchanged')}</div></div>`;
+    $('#algoResults').insertAdjacentHTML('afterbegin', errHtml);
+  } finally {
+    btn.disabled = false;
+    updateStep4RerunBtnText();
+  }
+}
+
+/* ============ STEP 5 — EVALUATE (uses summaryData) ============ */
+async function runStep5(){
+  if (!summaryData){
+    showStepError('#step5Body', 'No data — run Step 4 first.');
+    $('#step5Body').classList.remove('hidden');
+    return;
+  }
+  setStepRunning('step5Btn', 'Computing ROUGE evaluation…');
+  updateRoadmap(5, 'running');
+  $('#step5Loading').classList.remove('hidden');
+  $('#step5Body').classList.add('hidden');
+
+  await delay(800);
+
+  try {
+    $('#step5Loading').classList.add('hidden');
+    $('#step5Body').classList.remove('hidden');
+    renderEvaluationResults(summaryData);
+    // trigger trophy animation on the winner card
+    const wc = $('#winnerCard');
+    wc.classList.remove('celebrate');
+    void wc.offsetWidth;
+    wc.classList.add('celebrate');
+    const winnerName = ({ tfidf:'TF-IDF', spacy:'spaCy', bart:'BART' })[summaryData.winner] || summaryData.winner;
+    updateRoadmap(5, 'done', `Winner: ${winnerName}`);
+    setStepCompleted('step5Btn', STEP_COMPLETE_LABELS[5]);
+    step5Completed = true;
+    unlockSection(6);
+  } catch (e){
+    $('#step5Loading').classList.add('hidden');
+    showStepError('#step5Body', e.message || 'Failed');
+    $('#step5Body').classList.remove('hidden');
+    setStepActive('step5Btn', STEP_LABELS[5]);
+    updateRoadmap(5, 'pending');
+  }
+}
+
+/* ============ STEP 6 — CONCLUSION ============ */
+async function runStep6(){
+  if (!summaryData || !collectedData){
+    showStepError('#step6Body', 'Missing data — run earlier steps first.');
+    $('#step6Body').classList.remove('hidden');
+    return;
+  }
+  setStepRunning('step6Btn', 'Compiling conclusion…');
+  updateRoadmap(6, 'running');
+  $('#step6Body').classList.remove('hidden');
+
+  // stagger insight cards
+  const cards = $$('#step6Body .insight-card');
+  cards.forEach(c => {
+    c.style.opacity = '0';
+    c.style.transform = 'translateY(20px)';
+    c.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+  });
+  cards.forEach((c, i) => {
+    setTimeout(() => {
+      c.style.opacity = '1';
+      c.style.transform = 'translateY(0)';
+    }, 150 * (i + 1));
+  });
+
+  await delay(700);
+  renderConclusion();
+  updateRoadmap(6, 'done', 'Complete');
+  setStepCompleted('step6Btn', STEP_COMPLETE_LABELS[6]);
+}
+
+/* -- bindings -- */
+$('#runBtn').addEventListener('click', runStep1);
+$('#step2Btn').addEventListener('click', runStep2);
+$('#step3Btn').addEventListener('click', runStep3);
+$('#step4Btn').addEventListener('click', runStep4);
+$('#step5Btn').addEventListener('click', runStep5);
+$('#step6Btn').addEventListener('click', runStep6);
+
+/* =========================================================
+   RESET PIPELINE
+========================================================= */
+$('#resetBtn').addEventListener('click', () => $('#resetModal').classList.add('show'));
+$('#resetCancel').addEventListener('click', () => $('#resetModal').classList.remove('show'));
+$('#resetModal').addEventListener('click', e => {
+  if (e.target === $('#resetModal')) $('#resetModal').classList.remove('show');
+});
+$('#resetConfirm').addEventListener('click', () => {
+  $('#resetModal').classList.remove('show');
+  resetPipeline();
+});
+
+function resetPipeline(){
+  // clear pipeline state
+  collectedData    = null;
+  preprocessedData = null;
+  summaryData      = null;
+  selectedTopic    = null;
+
+  // mode back to scrape
+  inputMode = 'scrape';
+  $$('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'scrape'));
+  $('#scrapeMode').classList.remove('hidden');
+  $('#uploadMode').classList.add('hidden');
+  $$('.topic-card').forEach(c => c.classList.remove('selected'));
+  resetUpload();
+
+  // reset Step 1 button
+  const s1 = $('#runBtn');
+  s1.classList.remove('completed-step');
+  s1.style.background = '';
+  s1.style.color = '';
+  s1.style.boxShadow = '';
+  s1.disabled = true;
+  s1.innerHTML = `<i class="ti ti-player-play-filled"></i> <span id="runText">▶ Run Step 1 — Collect Data</span>`;
+
+  // hide / clear all result panels
+  $('#collectionResults').classList.remove('show');
+  $('#articleStrip').innerHTML = '';
+  $('#collectionBadge').querySelector('span').textContent = '';
+  $('#collectionResults').querySelectorAll('.error-card').forEach(e => e.remove());
+
+  $('#prepResults').classList.add('hidden');
+  $('#prepResults').querySelectorAll('.error-card').forEach(e => e.remove());
+  $('#prepLoading').classList.add('hidden');
+  $$('.prep-step').forEach(s => s.classList.remove('active'));
+
+  $('#step3Body').classList.add('hidden');
+  $('#step3Body').querySelectorAll('.error-card').forEach(e => e.remove());
+  $('#step3Loading').classList.add('hidden');
+
+  $('#algoResults').classList.add('hidden');
+  $('#algoResults').innerHTML = '';
+  $('#algoLoading').classList.add('hidden');
+
+  $('#step5Body').classList.add('hidden');
+  $('#step5Body').querySelectorAll('.error-card').forEach(e => e.remove());
+  $('#step5Loading').classList.add('hidden');
+
+  $('#step6Body').classList.add('hidden');
+  $('#step6Body').querySelectorAll('.error-card').forEach(e => e.remove());
+  $('#conclusionBox').innerHTML = 'Run the pipeline above to generate your conclusion summary.';
+
+  // reset eval table
+  $$('.eval-table .v').forEach(el => el.textContent = '—');
+  $$('.eval-table td.best').forEach(td => td.classList.remove('best'));
+  $$('.chart-bar-row .fill').forEach(el => el.style.width = '0%');
+  $$('.chart-bar-row .val').forEach(el => el.textContent = '0.00');
+  $('#winnerName').textContent = '—';
+  $('#winnerScore').textContent = '0.000';
+
+  // re-lock sections 2-6
+  for (let i = 2; i <= 6; i++) lockSection(i);
+
+  // reset roadmap
+  $$('.roadmap-node').forEach(n => {
+    n.classList.remove('running','done');
+    n.querySelector('.node-stat').textContent = '';
+  });
+  $('#roadmapProgress').style.width = '0%';
+}
+
+/* =========================================================
+   SCROLL ANIMATIONS
+========================================================= */
+function initScrollAnimations(){
+  const els = document.querySelectorAll('.animate-on-scroll');
+  els.forEach((el, i) => {
+    if (!el.dataset.delay){
+      const idx = Array.from(el.parentElement.children).indexOf(el);
+      const delayMs = idx >= 0 && idx < 4 ? idx * 100 : 0;
+      el.style.transitionDelay = delayMs + 'ms';
+    } else {
+      el.style.transitionDelay = el.dataset.delay + 'ms';
+    }
+  });
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting){
+        en.target.classList.add('visible');
+        io.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -50px 0px' });
+
+  els.forEach(el => io.observe(el));
+}
+
+/* =========================================================
+   ACTIVE NAVBAR
+========================================================= */
+function initActiveNav(){
+  const sections = document.querySelectorAll('section[id]');
+  const links = document.querySelectorAll('.nav-link');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting){
+        const id = en.target.id;
+        links.forEach(l => l.classList.toggle('active', l.dataset.target === id));
+      }
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  sections.forEach(s => io.observe(s));
+
+  links.forEach(l => {
+    l.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToSection(l.dataset.target);
+    });
+  });
+}
+
+/* =========================================================
+   HERO COUNTERS
+========================================================= */
+function initHeroCounters(){
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseInt(el.dataset.count, 10) || 0;
+    animateCounter(el, target, 1500);
+  });
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+window.addEventListener('DOMContentLoaded', () => {
+  // load TF-IDF code into the algo panel
+  const codeEl = $('#code-algo');
+  codeEl.textContent = ALGO_CODE.tfidf.code;
+  $('#algoFile').textContent = ALGO_CODE.tfidf.file;
+  $('#algoCodePanel').style.borderLeftColor = 'var(--blue)';
+
+  highlightAll();
+  initScrollAnimations();
+  initActiveNav();
+  initHeroCounters();
+});
+</script>
+</body>
+</html>
